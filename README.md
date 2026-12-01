@@ -109,6 +109,25 @@ python src/train_eval.py               # writes reports/metrics.json + figures
 streamlit run src/app.py               # interactive demo
 ```
 
+### Web app (Next.js + TypeScript + Tailwind, Supabase for history)
+
+The same pipeline is served to a browser UI. Nothing is re-implemented in
+JavaScript: Next.js calls a small FastAPI service that imports `src/ecgpipe.py`
+and `artifacts/model.joblib`, so the interface shows the pipeline the numbers
+above were measured on.
+
+```bash
+pip install -r api/requirements.txt
+python -m uvicorn api.main:app --host 127.0.0.1 --port 8000   # inference
+
+cd web && npm install && npm run dev                          # UI on :3000
+```
+
+Supabase stores a history of runs when `SUPABASE_URL` and
+`SUPABASE_SERVICE_ROLE_KEY` are set in `web/.env.local` (schema in
+`web/supabase/schema.sql`). It is optional and never in the inference path.
+Details: [`web/README.md`](web/README.md).
+
 Seeds, split membership, thresholds and every per-record number are written to
 `reports/metrics.json`, `reports/protocol.json` and `reports/per_record_test.csv`.
 
@@ -224,6 +243,8 @@ src/run_pipeline.py   builds beat datasets for all 48 records (detected + oracle
 src/train_eval.py     splits, models, baselines, bootstrap CIs, figures, metrics.json
 src/app.py            Streamlit demo: held-out records + uploaded CSV, live inference
 src/predict.py        CLI scorer for one record or one CSV file
+api/                  FastAPI service behind the web app (no model code of its own)
+web/                  Next.js + TypeScript + Tailwind interface, Supabase history
 demo/                 84 s screen recording of the running app
 demo/voiceover-script.md  narration script cued to the video timeline
 assets/               logo.svg (vector) + logo.png (1024 px, for the project thumbnail)

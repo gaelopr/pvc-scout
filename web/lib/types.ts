@@ -1,0 +1,128 @@
+export type Source = "record" | "upload";
+
+export interface TimelinePoint {
+  t: number;
+  pred: number;
+  ref: number | null;
+}
+
+export interface StripBeat {
+  t: number;
+  flagged: boolean;
+  ref: number | null;
+}
+
+export interface Strip {
+  startS: number;
+  spanS: number;
+  fs: number;
+  signal: number[];
+  beats: StripBeat[];
+}
+
+export interface FlaggedBeat {
+  t: number;
+  p: number;
+  ref: string | null;
+  rrPrevMs: number | null;
+  rrRatio: number | null;
+  qrsMs: number | null;
+}
+
+export interface Analysis {
+  id: string;
+  source: Source;
+  label: string;
+  record: string | null;
+  fs: number;
+  durationS: number;
+  lead: string;
+  nBeats: number;
+  beatsDetected: number;
+  threshold: number;
+  burdenPredPct: number | null;
+  burdenRefPct: number | null;
+  beatsFlagged: number;
+  sensitivity: number | null;
+  ppv: number | null;
+  detection: { tp: number; fp: number; fn: number } | null;
+  timeline: TimelinePoint[];
+  strip: Strip;
+  flagged: FlaggedBeat[];
+  flaggedTotal: number;
+}
+
+export interface ModelScores {
+  tp: number;
+  fp: number;
+  fn: number;
+  tn: number;
+  sensitivity: number;
+  ppv: number;
+  specificity: number;
+  f1: number;
+  n: number;
+}
+
+export interface ComparisonRow {
+  model: string;
+  nFeatures: number;
+  threshold: number;
+  valF1: number;
+  sensitivity: number;
+  ppv: number;
+  f1: number;
+  specificity: number;
+  burdenMaePp: number;
+}
+
+export interface WorstRow {
+  record: string;
+  nBeats: number;
+  pvcRef: number;
+  pvcPred: number;
+  burdenRefPct: number;
+  burdenPredPct: number;
+  burdenErrPp: number;
+}
+
+export interface Metrics {
+  records: string[];
+  threshold: number;
+  counts: {
+    train_beats: number;
+    val_beats: number;
+    test_beats: number;
+    test_pvc: number;
+  };
+  prevalencePct: number;
+  qrs: { sensitivity: number; ppv: number; beats: number };
+  gbdt: {
+    test: ModelScores;
+    ci95: Record<string, [number, number]>;
+    burdenMaePp: number;
+  };
+  oracle: { sensitivity: number; ppv: number };
+  no202: { sensitivity: number; ppv: number };
+  comparison: ComparisonRow[];
+  worst: WorstRow[];
+}
+
+export interface HistoryRow {
+  id: string;
+  createdAt: string;
+  source: Source;
+  label: string;
+  record: string | null;
+  threshold: number;
+  burdenPredPct: number | null;
+  burdenRefPct: number | null;
+  nBeats: number;
+  beatsFlagged: number;
+}
+
+export interface HistoryState {
+  configured: boolean;
+  rows: HistoryRow[];
+  error?: string;
+}

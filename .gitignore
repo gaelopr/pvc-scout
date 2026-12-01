@@ -19,3 +19,11 @@ desktop.ini
 # Local scratch files from ad-hoc checks
 tmp_*.csv
 tmp_*.py
+
+# Web app (web/)
+web/node_modules/
+web/.next/
+web/.env.local
+web/.env*.local
+web/next-env.d.ts
+web/tsconfig.tsbuildinfo
