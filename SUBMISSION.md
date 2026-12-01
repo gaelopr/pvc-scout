@@ -56,7 +56,7 @@ resamples over records.
 | Logistic regression, all features | 0.981 | 0.795 | 0.878 | 1.45 pp |
 | Ablation: no per-patient template | 0.989 | 0.598 | 0.746 | 4.19 pp |
 | Clinical rule: RR prematurity | 0.895 | 0.526 | 0.663 | 5.06 pp |
-| Clinical rule: QRS width ≥ ~89 ms | 0.546 | 0.165 | 0.253 | 17.22 pp |
+| Clinical rule: QRS width ≥ ~89 ms | 0.546 | 0.164 | 0.253 | 17.22 pp |
 
 CIs (gradient boosting): sensitivity 0.982–0.996, PPV 0.515–0.917, F1 0.678–0.953, burden
 MAE 0.70–3.43 pp.
@@ -65,7 +65,8 @@ MAE 0.70–3.43 pp.
 No GPU, no network at inference.
 
 **What the comparison means.** QRS width alone is a poor PVC detector; timing alone is
-better but far from sufficient; morphology adds 0.21 F1 over timing-only, and the
+better but far from sufficient; morphology adds 0.30 F1 over the timing-only logistic
+regression (0.576 → 0.878), and the
 per-patient template features add 0.13 F1 over the same model without them. A logistic
 regression matches gradient boosting, so the gain is in the features, not the model class.
 

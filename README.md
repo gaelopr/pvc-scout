@@ -118,12 +118,12 @@ Seeds, split membership, thresholds and every per-record number are written to
 | logreg_all | 20 | 0.981 | 0.795 | 0.878 | **1.45 pp** |
 | gbdt_no_template (ablation) | 18, minus template similarity | 0.989 | 0.598 | 0.746 | 4.19 pp |
 | prematurity_rule (clinical heuristic) | RR shortening only | 0.895 | 0.526 | 0.663 | 5.06 pp |
-| logreg_rr | 8 timing only | 0.789 | 0.454 | 0.576 | 7.14 pp |
-| qrs_width_rule (clinical criterion) | QRS width only | 0.546 | 0.165 | 0.253 | 17.22 pp |
+| logreg_rr | 8 timing only | 0.789 | 0.453 | 0.576 | 7.14 pp |
+| qrs_width_rule (clinical criterion) | QRS width only | 0.546 | 0.164 | 0.253 | 17.22 pp |
 
 95% CIs for `gbdt_all`: sensitivity 0.982–0.996, PPV 0.515–0.917, F1 0.678–0.953,
 burden MAE 0.70–3.43 pp. The PPV interval is wide on purpose: per-record PPV ranges from
-0 to 0.99, and that spread is the honest result.
+0 to 1.0, and that spread is the honest result.
 
 **What the comparisons mean**
 
@@ -132,8 +132,8 @@ burden MAE 0.70–3.43 pp. The PPV interval is wide on purpose: per-record PPV r
   The width rule is exactly the kind of "obvious" baseline that makes a model look good,
   so it is tuned on validation like everything else.
 * Timing alone (prematurity) gets F1 0.663 — real signal, not enough.
-* **Morphology adds 0.21 F1** over timing-only logistic regression, and the per-patient
-  template features add 0.13 F1 over the same model without them (0.746 → 0.878).
+* **Morphology adds 0.30 F1** over the timing-only logistic regression (0.576 → 0.878), and the
+  per-patient template features add 0.13 F1 over the same model without them (0.746 → 0.878).
 * A logistic regression with the same features matches gradient boosting on F1, so the
   gain is in the features, not in the model class. That is the honest reading.
 
@@ -151,7 +151,7 @@ of the remaining false positives come from the detector, not the classifier.
 
 ### Where this stops being useful — failure analysis
 
-The 822 false-positive beats are not spread evenly. Three records produce most of the damage:
+The 850 false-positive beats are not spread evenly. Three records produce most of the damage:
 
 | Record | Reference PVC burden | Predicted | What is happening |
 |---|---|---|---|
