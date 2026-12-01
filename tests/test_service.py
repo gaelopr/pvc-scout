@@ -1,0 +1,161 @@
+"""Unit and integration tests for the inference service.
+
+Each assertion here is a published number or a documented behaviour. If one of
+these fails, the app is showing something the README does not claim.
+"""
+from __future__ import annotations
+
+import math
+
+import pytest
+
+from api import service
+
+
+def test_metrics_match_published_report():
+    payload = service.metrics_payload()
+    gbdt = payload["gbdt"]["test"]
+
+    assert gbdt["tp"] == 3154
+    assert gbdt["fp"] == 850
+    assert gbdt["fn"] == 28
+    assert gbdt["n"] == 49225
+    assert gbdt["sensitivity"] == pytest.approx(0.9912, abs=1e-4)
+    assert gbdt["ppv"] == pytest.approx(0.7877, abs=1e-4)
+    assert payload["gbdt"]["burdenMaePp"] == pytest.approx(1.83, abs=0.01)
+    assert payload["qrs"]["sensitivity"] == pytest.approx(0.9966, abs=1e-4)
+    assert payload["qrs"]["ppv"] == pytest.approx(0.9856, abs=1e-4)
+
+
+def test_records_payload_is_the_test_split():
+    payload = service.records_payload()
+    assert len(payload["rows"]) == 22
+    assert [row["record"] for row in payload["rows"]] == sorted(
+        row["record"] for row in payload["rows"]
+    )
+    record_117 = next(row for row in payload["rows"] if row["record"] == "117")
+    assert record_117["pvcRef"] == 0
+    assert record_117["burdenPredPct"] == pytest.approx(15.11, abs=0.01)
+    assert record_117["burdenErrPp"] == pytest.approx(15.11, abs=0.01)
+
+
+def test_cohort_reproduces_published_test_numbers():
+    payload = service.cohort_payload(None, service.default_threshold())
+    aggregate = payload["aggregate"]
+
+    assert aggregate["nRecords"] == 22
+    assert aggregate["nBeats"] == 49225
+    assert aggregate["tp"] == 3154
+    assert aggregate["fp"] == 850
+    assert aggregate["fn"] == 28
+    assert aggregate["sensitivity"] == pytest.approx(0.9912, abs=1e-4)
+    assert aggregate["ppv"] == pytest.approx(0.7877, abs=1e-4)
+    assert aggregate["burdenMaePp"] == pytest.approx(1.83, abs=0.01)
+    assert payload["shippedThreshold"] == pytest.approx(0.0152, abs=1e-4)
+    assert len(payload["records"]) == 22
+
+
+def test_cohort_curve_moves_in_the_expected_direction():
+    payload = service.cohort_payload(None, 0.0152)
+    curve = payload["curve"]
+
+    assert len(curve) == 14
+    assert curve == sorted(curve, key=lambda point: point["threshold"])
+    # Raising the threshold must not buy sensitivity at these operating points.
+    assert curve[0]["sensitivity"] >= curve[-1]["sensitivity"]
+    # ... and it should not cost precision.
+    assert curve[0]["ppv"] <= curve[-1]["ppv"]
+    for point in curve:
+        assert 0.0 <= point["ppv"] <= 1.0
+        assert point["burdenMaePp"] >= 0
+
+
+def test_cohort_restricts_to_the_held_out_split():
+    with pytest.raises(service.UnusableSignal):
+        service.cohort_payload(["999"], 0.02)
+    with pytest.raises(service.UnusableSignal):
+        service.cohort_payload(["101"], 0.02)  # 101 is a training record
+
+
+def test_single_record_analysis_is_labelled_and_scored():
+    payload = service.analyze_record("200", service.default_threshold())
+
+    assert payload["label"] == "Record 200"
+    assert payload["nBeats"] == 2596
+    assert payload["burdenRefPct"] == pytest.approx(31.7, abs=0.1)
+    assert payload["burdenPredPct"] == pytest.approx(31.86, abs=0.1)
+    assert payload["sensitivity"] == pytest.approx(0.9915, abs=1e-3)
+    assert payload["flaggedTotal"] == payload["beatsFlagged"]
+    # Every detected beat is either matched to a cardiologist mark or is extra.
+    assert payload["detection"]["tp"] + payload["detection"]["fp"] == payload["beatsDetected"]
+    # 12 seconds at 360 Hz.
+    assert len(payload["strip"]["signal"]) == 4320
+    assert payload["timeline"], "expected per-minute burden points"
+
+
+def test_unknown_record_is_rejected_before_reading_disk():
+    with pytest.raises(service.UnknownRecord):
+        service.analyze_record("999", 0.02)
+    with pytest.raises(service.UnusableSignal):
+        service.analyze_record("not-a-record", 0.02)
+
+
+def test_strip_survives_cache_eviction_for_database_records():
+    analysis = service.analyze_record("208", 0.02)
+    before = service.strip_window(analysis["id"], 300.0)
+    service.reset_cache()
+    assert service.cache_size() == 0
+
+    window = service.strip_window(analysis["id"], 300.0, threshold=0.02)
+    assert window["startS"] == pytest.approx(300.0)
+    assert len(window["signal"]) == 4320
+    assert service.cache_size() == 1
+    # Rebuilding must reproduce the same marks, not the shipped threshold.
+    assert [beat["flagged"] for beat in window["beats"]] == [
+        beat["flagged"] for beat in before["beats"]
+    ]
+    assert [beat["p"] for beat in window["beats"]] == [beat["p"] for beat in before["beats"]]
+
+
+def test_strip_reports_a_lost_upload_clearly():
+    with pytest.raises(service.UnusableSignal):
+        service.strip_window("up-doesnotexist", 0.0)
+
+
+def test_upload_from_a_real_ecg_slice(csv_slice):
+    payload = service.analyze_upload(csv_slice, 360, "mV", service.default_threshold())
+
+    assert payload["source"] == "upload"
+    assert payload["record"] is None
+    assert payload["burdenRefPct"] is None
+    assert payload["sensitivity"] is None
+    assert payload["durationS"] == pytest.approx(60.0, abs=1.0)
+    assert 40 <= payload["nBeats"] <= 110, "60 s of record 100 should hold roughly 60 beats"
+    assert payload["id"].startswith("up-")
+
+
+def test_upload_validation():
+    with pytest.raises(service.UnusableSignal):
+        service.analyze_upload(b"", 360, "mV", 0.02)
+    with pytest.raises(service.UnusableSignal):
+        service.analyze_upload(b"1\n2\n3\n", 10, "mV", 0.02)
+    with pytest.raises(service.UnusableSignal):
+        service.analyze_upload(b"header\nnot,a,number\n", 360, "mV", 0.02)
+
+
+def test_numbers_sent_to_the_client_are_finite():
+    payload = service.analyze_record("117", service.default_threshold())
+
+    def walk(value):
+        if isinstance(value, float):
+            assert math.isfinite(value), "JSON must never carry NaN or infinity"
+        elif isinstance(value, dict):
+            for item in value.values():
+                walk(item)
+        elif isinstance(value, list):
+            for item in value:
+                walk(item)
+
+    walk(payload)
+    assert payload["sensitivity"] is None  # record 117 has no reference PVCs
+    assert payload["ppv"] == 0.0

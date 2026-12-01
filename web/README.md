@@ -59,6 +59,7 @@ off.
 app/page.tsx                 Overview: headline metrics, quick run, recent runs
 app/analyse/page.tsx         Analyser: record/upload controls, charts, flagged beats
 app/records/page.tsx         The 22 held-out records, sortable and filterable
+app/cohort/page.tsx          All 22 held-out records re-scored at any threshold
 app/evaluation/page.tsx      Held-out metrics, model comparison, failure cases
 app/method/page.tsx          Pipeline, harms, limitations, attribution
 app/api/metrics/route.ts     proxies reports/metrics.json
@@ -66,12 +67,13 @@ app/api/records/route.ts     proxies reports/per_record_test.csv
 app/api/analyze/route.ts     POST a held-out record id
 app/api/analyze-upload/route.ts  POST a CSV/TXT upload
 app/api/strip/route.ts       POST a 12-second window of the signal
+app/api/cohort/route.ts      POST a threshold; scores the whole held-out set
 app/api/history/route.ts     GET recent runs from Supabase
 components/app/              app shell, shared analysis state, command palette
 components/ui/               design-system primitives, icons, toasts
 components/analyse/          burden chart, ECG strip, flagged-beat table
-components/views/            the five screens
-lib/                         types, formatting, Python client, Supabase helpers
+components/views/            the six screens
+lib/                         types, formatting, Python client, report writer, Supabase helpers
 ```
 
 ## Interaction notes
@@ -84,7 +86,18 @@ lib/                         types, formatting, Python client, Supabase helpers
 - The burden chart and ECG strip are interactive: hover for per-minute values
   and per-beat probabilities; `←`/`→` step the 12-second window.
 - The flagged-beat table and the records table sort, filter, paginate and export
-  from the data already on screen.
+  from the data already on screen. The cohort table sorts by any score and
+  exports to CSV.
+- **Cohort** re-scores all 22 test patients at any threshold and shows the
+  sensitivity/PPV/F1 trade-off curve. At the shipped threshold it reproduces
+  `reports/metrics.json` exactly, because it scores the same stored beat matrix.
+  Moving the slider is descriptive only — tuning on the test set would stop the
+  numbers being a held-out estimate, and the page says so.
+- Links carry the operating point: `/analyse?record=200&threshold=0.05` re-runs
+  that record at that threshold, which is what the cohort table and the stored
+  history rows link to. Every analysis can be exported as a Markdown report
+  (button in the analyser header), and the analyser warns when predicted burden
+  exceeds 10%.
 - Charts are hand-drawn SVG rather than a charting dependency; there is no UI
   framework beyond Tailwind, React and `@supabase/supabase-js`.
 - Toasts confirm every run, export and copy; skeletons cover the first load and
@@ -96,4 +109,12 @@ lib/                         types, formatting, Python client, Supabase helpers
 ```bash
 npx tsc --noEmit
 npm run build
+```
+
+Service tests (they run against the real artifacts and `data/mitdb/`, since the
+point is that the app and the published numbers share one pipeline):
+
+```bash
+pip install -r api/requirements-dev.txt
+python -m pytest
 ```

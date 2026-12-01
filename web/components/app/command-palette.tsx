@@ -8,6 +8,7 @@ import {
   ChartIcon,
   CopyIcon,
   GridIcon,
+  HeartbeatIcon,
   ListIcon,
   RefreshIcon,
   SearchIcon,
@@ -63,6 +64,14 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         group: "Navigate",
         icon: <ListIcon size={15} />,
         run: navigate("/records"),
+      },
+      {
+        id: "nav-cohort",
+        label: "Go to Cohort",
+        group: "Navigate",
+        icon: <HeartbeatIcon size={15} />,
+        run: navigate("/cohort"),
+        keywords: "cohort threshold operating point sensitivity ppv sweep all records",
       },
       {
         id: "nav-evaluation",

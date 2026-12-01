@@ -128,6 +128,16 @@ Supabase stores a history of runs when `SUPABASE_URL` and
 `web/supabase/schema.sql`). It is optional and never in the inference path.
 Details: [`web/README.md`](web/README.md).
 
+The UI includes a **cohort** view that re-scores all 22 held-out records at any
+threshold (sensitivity/PPV/burden-error trade-off, per-record table, CSV) and a
+Markdown report export per run. It calls `POST /cohort` on the service, which
+scores `artifacts/beats_detected.npz` — the same matrix behind the table above,
+so the shipped operating point reproduces those numbers exactly.
+
+API: `POST /analyze`, `POST /analyze-upload`, `POST /strip`, `POST /cohort`,
+`GET /metrics`, `GET /records`, `GET /health` (interactive docs at `/docs`).
+Service tests: `pip install -r api/requirements-dev.txt && python -m pytest`.
+
 Seeds, split membership, thresholds and every per-record number are written to
 `reports/metrics.json`, `reports/protocol.json` and `reports/per_record_test.csv`.
 

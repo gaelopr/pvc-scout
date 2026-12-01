@@ -10,6 +10,7 @@ import {
   CloseIcon,
   ExternalIcon,
   GridIcon,
+  HeartbeatIcon,
   ListIcon,
   MenuIcon,
   SearchIcon,
@@ -26,6 +27,7 @@ const NAV = [
       { href: "/", label: "Overview", icon: <GridIcon size={16} /> },
       { href: "/analyse", label: "Analyser", icon: <SlidersIcon size={16} /> },
       { href: "/records", label: "Records", icon: <ListIcon size={16} /> },
+      { href: "/cohort", label: "Cohort", icon: <HeartbeatIcon size={16} /> },
     ],
   },
   {

@@ -7,6 +7,7 @@ the code the evaluation in ``reports/`` was produced with.
 """
 from __future__ import annotations
 
+import io
 import json
 import sys
 import threading
@@ -37,6 +38,10 @@ MAX_FLAGGED_ROWS = 500
 
 class UnusableSignal(ValueError):
     """A readable input that nevertheless cannot be scored."""
+
+
+class UnknownRecord(LookupError):
+    """A record id that is not in the local MIT-BIH copy."""
 
 
 # --------------------------------------------------------------------------- #
@@ -80,6 +85,17 @@ def _recall(analysis_id: str) -> dict | None:
         if entry is not None:
             _CACHE.move_to_end(analysis_id)
         return entry
+
+
+def cache_size() -> int:
+    with _CACHE_LOCK:
+        return len(_CACHE)
+
+
+def reset_cache() -> None:
+    """Drop cached analyses. Used by tests and after a failed model reload."""
+    with _CACHE_LOCK:
+        _CACHE.clear()
 
 
 def _score(beats) -> dict:
@@ -228,6 +244,8 @@ def analyze_record(record: str, threshold: float) -> dict:
         raise UnusableSignal(
             "data/mitdb is missing on the server. Run `python src/download_data.py` first."
         )
+    if not (DATA / f"{record}.hea").exists():
+        raise UnknownRecord(f"Record {record} is not in the local MIT-BIH copy.")
 
     analysis_id = f"rec-{record}"
     entry = _recall(analysis_id)
@@ -249,7 +267,12 @@ def analyze_upload(payload: bytes, fs_in: float, units: str, threshold: float) -
     if not (50 <= float(fs_in) <= 2000):
         raise UnusableSignal("Sampling rate must be between 50 and 2000 Hz.")
 
-    signal, fs = load_ecg_csv(payload, float(fs_in), units=units)
+    # load_ecg_csv accepts a path or a file-like object; bytes would be read as a path.
+    try:
+        signal, fs = load_ecg_csv(io.BytesIO(payload), float(fs_in), units=units)
+    except ValueError as exc:
+        # Parsing problems are user errors, not server errors.
+        raise UnusableSignal(str(exc)) from exc
     beats = build_beat_set(signal, fs, rec_id="upload", lead="uploaded")
     if beats.duration_s < 10:
         raise UnusableSignal(
@@ -268,12 +291,26 @@ def analyze_upload(payload: bytes, fs_in: float, units: str, threshold: float) -
     return build_payload(analysis_id, entry, threshold)
 
 
-def strip_window(analysis_id: str, start_s: float, span_s: float = STRIP_SPAN_S) -> dict:
+def strip_window(
+    analysis_id: str,
+    start_s: float,
+    span_s: float = STRIP_SPAN_S,
+    threshold: float | None = None,
+) -> dict:
     entry = _recall(analysis_id)
+    if entry is None and analysis_id.startswith("rec-"):
+        # The cache is small on purpose. A database record can always be rebuilt from
+        # disk, so eviction must not break scrolling an old analysis. Uploads cannot:
+        # their bytes are not kept, and they expire with the cache.
+        record = analysis_id[len("rec-"):]
+        if record.isdigit():
+            # Rebuild at the run's own threshold so the marks match what was shown.
+            analyze_record(record, threshold if threshold is not None else default_threshold())
+            entry = _recall(analysis_id)
     if entry is None:
         raise UnusableSignal(
-            "That analysis is no longer in memory. Run it again (the service keeps the last "
-            f"{MAX_CACHE} analyses)."
+            "That analysis is no longer in memory. Uploads are not stored on the server; "
+            f"run the analysis again (the service keeps the last {MAX_CACHE} analyses)."
         )
     return _strip(entry, float(start_s), float(span_s))
 
@@ -354,4 +391,158 @@ def metrics_payload() -> dict:
             "burdenPredPct": round(float(row.burden_pred_pct), 2),
             "burdenErrPp": round(float(row.burden_err_pp), 2),
         } for row in worst.itertuples()],
+    }
+
+
+# --------------------------------------------------------------------------- #
+# Cohort analysis: the same model over every held-out record at any threshold
+# --------------------------------------------------------------------------- #
+_COHORT_LOCK = threading.Lock()
+_COHORT: dict | None = None
+
+# The shipped threshold was chosen on DS1 validation. These points exist so a
+# reader can see what moving it would cost, not to re-tune it on the test set.
+CURVE_THRESHOLDS = [round(float(t), 5) for t in np.geomspace(0.002, 0.2, 14)]
+
+
+def _cohort_data() -> dict:
+    """Per-beat probabilities for every annotated beat of every record.
+
+    Loaded from artifacts/beats_detected.npz, which src/run_pipeline.py wrote and
+    src/train_eval.py scored. Re-scoring it here reproduces the published
+    test numbers exactly (covered by tests/test_cohort.py).
+    """
+    global _COHORT
+    if _COHORT is None:
+        with _COHORT_LOCK:
+            if _COHORT is None:
+                path = ART / "beats_detected.npz"
+                if not path.exists():
+                    raise UnusableSignal(
+                        "artifacts/beats_detected.npz is missing on the server. "
+                        "Run `python src/run_pipeline.py` first."
+                    )
+                data = np.load(path, allow_pickle=False)
+                features = np.asarray(data["X"], dtype=float)
+                labels = np.asarray(data["y"]).astype(int)
+                records = np.asarray(data["record"]).astype(str)
+                if features.shape[1] != len(FEATURE_NAMES):
+                    raise UnusableSignal(
+                        "The stored beat features do not match the model's feature set; "
+                        "rebuild them with `python src/run_pipeline.py`."
+                    )
+                probability = bundle()["model"].predict_proba(features)[:, 1]
+                _COHORT = {
+                    "labels": labels,
+                    "probability": probability,
+                    "groups": {rec: np.flatnonzero(records == rec) for rec in np.unique(records)},
+                }
+    return _COHORT
+
+
+def _summarise(truth: np.ndarray, call: np.ndarray) -> dict:
+    tp = int((truth & call).sum())
+    fp = int((~truth & call).sum())
+    fn = int((truth & ~call).sum())
+    sensitivity = tp / (tp + fn) if (tp + fn) else None
+    ppv = tp / (tp + fp) if (tp + fp) else None
+    f1 = (2 * sensitivity * ppv / (sensitivity + ppv)
+          if sensitivity and ppv else 0.0)
+    burden_ref = 100.0 * float(truth.mean()) if truth.size else None
+    burden_pred = 100.0 * float(call.mean()) if call.size else None
+    return {
+        "tp": tp, "fp": fp, "fn": fn,
+        "sensitivity": _num(sensitivity, 4),
+        "ppv": _num(ppv, 4),
+        "f1": _num(f1, 4),
+        "burdenRefPct": _num(burden_ref, 2),
+        "burdenPredPct": _num(burden_pred, 2),
+        "burdenErrPp": _num((burden_pred or 0.0) - (burden_ref or 0.0), 2),
+        "nBeats": int(truth.size),
+        "pvcRef": int(truth.sum()),
+        "pvcPred": int(call.sum()),
+    }
+
+
+def cohort_payload(records: list[str] | None, threshold: float) -> dict:
+    """Held-out results at an arbitrary operating point.
+
+    Restricted to the DS2 test records: scored on anything else (training or
+    validation records) the numbers would not mean what the caller thinks.
+    """
+    protocol = json.loads((REP / "protocol.json").read_text(encoding="utf-8"))
+    test_records = [str(r) for r in protocol["test_records"]]
+
+    if records:
+        unknown = [r for r in records if str(r) not in test_records]
+        if unknown:
+            raise UnusableSignal(
+                "Only held-out test records can be compared. Unknown: "
+                + ", ".join(sorted(set(str(r) for r in unknown)))
+            )
+        selected = [str(r) for r in records]
+    else:
+        selected = list(test_records)
+
+    data = _cohort_data()
+    labels, probability, groups = data["labels"], data["probability"], data["groups"]
+
+    rows = []
+    tp = fp = fn = 0
+    errors: list[float] = []
+    for record in selected:
+        index = groups.get(record)
+        if index is None:
+            raise UnusableSignal(f"Record {record} has no stored beats.")
+        summary = _summarise(labels[index] == 1, probability[index] >= threshold)
+        rows.append({"record": record, **summary})
+        tp += summary["tp"]
+        fp += summary["fp"]
+        fn += summary["fn"]
+        errors.append(abs(summary["burdenErrPp"] or 0.0))
+
+    sensitivity = tp / (tp + fn) if (tp + fn) else None
+    ppv = tp / (tp + fp) if (tp + fp) else None
+    aggregate = {
+        "nRecords": len(selected),
+        "nBeats": sum(row["nBeats"] for row in rows),
+        "pvcRef": sum(row["pvcRef"] for row in rows),
+        "pvcPred": sum(row["pvcPred"] for row in rows),
+        "tp": tp, "fp": fp, "fn": fn,
+        "sensitivity": _num(sensitivity, 4),
+        "ppv": _num(ppv, 4),
+        "f1": _num(2 * sensitivity * ppv / (sensitivity + ppv), 4) if sensitivity and ppv else 0.0,
+        "burdenMaePp": _num(float(np.mean(errors)), 2) if errors else None,
+    }
+
+    curve = []
+    for point in CURVE_THRESHOLDS:
+        point_tp = point_fp = point_fn = 0
+        point_errors = []
+        for record in selected:
+            index = groups[record]
+            truth = labels[index] == 1
+            call = probability[index] >= point
+            point_tp += int((truth & call).sum())
+            point_fp += int((~truth & call).sum())
+            point_fn += int((truth & ~call).sum())
+            point_errors.append(abs(100.0 * float(call.mean()) - 100.0 * float(truth.mean())))
+        point_sens = point_tp / (point_tp + point_fn) if (point_tp + point_fn) else None
+        point_ppv = point_tp / (point_tp + point_fp) if (point_tp + point_fp) else None
+        curve.append({
+            "threshold": point,
+            "sensitivity": _num(point_sens, 4),
+            "ppv": _num(point_ppv, 4),
+            "f1": _num(2 * point_sens * point_ppv / (point_sens + point_ppv), 4)
+            if point_sens and point_ppv else 0.0,
+            "burdenMaePp": _num(float(np.mean(point_errors)), 2),
+        })
+
+    return {
+        "threshold": round(float(threshold), 4),
+        "shippedThreshold": round(default_threshold(), 4),
+        "records": rows,
+        "aggregate": aggregate,
+        "curve": curve,
+        "selected": selected,
     }

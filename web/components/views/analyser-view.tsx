@@ -12,6 +12,7 @@ import {
   ArrowRightIcon,
   CheckCircleIcon,
   CopyIcon,
+  DownloadIcon,
   InfoIcon,
   ListIcon,
   UploadIcon,
@@ -32,6 +33,7 @@ import {
   Tooltip,
 } from "../ui/primitives";
 import { pct, num, signed, clock } from "@/lib/format";
+import { analysisMarkdown, downloadText } from "@/lib/report";
 
 const LOG_MIN = 0.001;
 const LOG_MAX = 0.5;
@@ -129,12 +131,23 @@ export function AnalyserView() {
     const params = new URLSearchParams(window.location.search);
     if (params.get("mode") === "upload") setSource("upload");
     const target = params.get("record");
+    const requestedLevel = Number(params.get("threshold"));
+    const level =
+      Number.isFinite(requestedLevel) && requestedLevel > 0 && requestedLevel < 1
+        ? requestedLevel
+        : undefined;
+    if (level !== undefined) setThreshold(level);
     if (target && /^\d{3}$/.test(target)) {
-      if (analysis?.record !== target) void runFromQuery(target);
+      if (
+        analysis?.record !== target ||
+        (level !== undefined && Math.abs(analysis.threshold - level) > 1e-9)
+      ) {
+        void runFromQuery(target, level);
+      }
     } else {
       void ensureAnalysis();
     }
-  }, [analysis?.record, ensureAnalysis, runFromQuery, setSource]);
+  }, [analysis?.record, analysis?.threshold, ensureAnalysis, runFromQuery, setSource, setThreshold]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -153,6 +166,14 @@ export function AnalyserView() {
   const maxStart = analysis ? Math.max(0, Math.floor(analysis.durationS - STRIP_SPAN_S)) : 0;
   const canRun = source === "record" ? Boolean(record) : Boolean(file);
 
+  const exportReport = () => {
+    if (!analysis) return;
+    downloadText(
+      `pvc_scout_${analysis.record ?? "upload"}_${analysis.threshold.toFixed(4)}.md`,
+      analysisMarkdown(analysis),
+    );
+  };
+
   const onRun = async () => {
     if (source === "record") {
       const result = await runRecord(record, threshold);
@@ -170,6 +191,15 @@ export function AnalyserView() {
         description="Run the evaluated pipeline on one of the 22 held-out records, or bring your own signal. Every number is computed live."
         actions={
           <>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<DownloadIcon size={14} />}
+              onClick={exportReport}
+              disabled={!analysis}
+            >
+              Report
+            </Button>
             <Button
               variant="secondary"
               size="sm"
@@ -472,6 +502,22 @@ export function AnalyserView() {
                   threshold <span className="tnum font-mono">{analysis.threshold.toFixed(4)}</span>
                 </span>
               </div>
+
+              {analysis.burdenPredPct !== null && analysis.burdenPredPct >= 10 ? (
+                <div className="flex items-start gap-2.5 rounded-xl border border-amber/25 bg-amber-soft/60 px-4 py-3">
+                  <AlertIcon size={15} className="mt-0.5 shrink-0 text-amber" />
+                  <p className="text-[12px] leading-relaxed text-ink-2">
+                    <strong className="font-semibold text-ink">
+                      High predicted burden — {analysis.burdenPredPct.toFixed(1)}%.
+                    </strong>{" "}
+                    A PVC burden above 10% is a common trigger for cardiology review. Check the
+                    flagged beats below before relying on the estimate
+                    {analysis.record === "117"
+                      ? " — and note this record is paced, the documented failure mode."
+                      : "."}
+                  </p>
+                </div>
+              ) : null}
 
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <Stat

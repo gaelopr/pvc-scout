@@ -126,6 +126,53 @@ export interface Metrics {
   worst: WorstRow[];
 }
 
+export interface CohortRow {
+  record: string;
+  nBeats: number;
+  pvcRef: number;
+  pvcPred: number;
+  tp: number;
+  fp: number;
+  fn: number;
+  sensitivity: number | null;
+  ppv: number | null;
+  f1: number;
+  burdenRefPct: number;
+  burdenPredPct: number;
+  burdenErrPp: number;
+}
+
+export interface CohortAggregate {
+  nRecords: number;
+  nBeats: number;
+  pvcRef: number;
+  pvcPred: number;
+  tp: number;
+  fp: number;
+  fn: number;
+  sensitivity: number | null;
+  ppv: number | null;
+  f1: number;
+  burdenMaePp: number | null;
+}
+
+export interface CohortCurvePoint {
+  threshold: number;
+  sensitivity: number;
+  ppv: number;
+  f1: number;
+  burdenMaePp: number;
+}
+
+export interface CohortResult {
+  threshold: number;
+  shippedThreshold: number;
+  records: CohortRow[];
+  aggregate: CohortAggregate;
+  curve: CohortCurvePoint[];
+  selected: string[];
+}
+
 export interface HistoryRow {
   id: string;
   createdAt: string;

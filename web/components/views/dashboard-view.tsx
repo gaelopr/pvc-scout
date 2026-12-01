@@ -225,7 +225,11 @@ export function DashboardView() {
                 {history.rows.slice(0, 5).map((row) => (
                   <li key={row.id}>
                     <Link
-                      href={row.record ? `/analyse?record=${row.record}` : "/analyse"}
+                      href={
+                        row.record
+                          ? `/analyse?record=${row.record}&threshold=${row.threshold}`
+                          : "/analyse"
+                      }
                       className="flex items-center justify-between gap-3 px-5 py-2.5 transition hover:bg-raised"
                     >
                       <div className="min-w-0">

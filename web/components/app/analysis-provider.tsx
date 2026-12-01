@@ -55,7 +55,7 @@ interface AnalysisContextValue {
   historySaved: boolean | null;
   runRecord: (target?: string, level?: number) => Promise<Analysis | null>;
   runUpload: () => Promise<Analysis | null>;
-  runFromQuery: (record: string) => Promise<void>;
+  runFromQuery: (record: string, level?: number) => Promise<void>;
   ensureAnalysis: () => Promise<void>;
 
   strip: Strip | null;
@@ -286,10 +286,11 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
   }, [applyAnalysis, file, fsInput, refreshHistory, threshold, toast, units]);
 
   const runFromQuery = useCallback(
-    async (queryRecord: string) => {
+    async (queryRecord: string, level?: number) => {
       setRecordState(queryRecord);
       setSource("record");
-      await runRecord(queryRecord, threshold);
+      // A deep link can carry its own threshold; otherwise use the session value.
+      await runRecord(queryRecord, level ?? threshold);
     },
     [runRecord, threshold],
   );
@@ -305,7 +306,13 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
       const response = await fetch("/api/strip", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ analysisId: analysis?.id, startS: startSeconds, spanS: STRIP_SPAN_S }),
+        body: JSON.stringify({
+          analysisId: analysis?.id,
+          startS: startSeconds,
+          spanS: STRIP_SPAN_S,
+          // Only used if the service had to rebuild an evicted analysis.
+          threshold: analysis?.threshold,
+        }),
       });
       setStrip(await readJson<Strip>(response));
     } catch (cause) {
@@ -313,7 +320,7 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
     } finally {
       setStripLoading(false);
     }
-  }, [analysis?.id, toast]);
+  }, [analysis?.id, analysis?.threshold, toast]);
 
   useEffect(() => {
     if (!analysis) return;
@@ -339,7 +346,7 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
       });
       return;
     }
-    const url = `${window.location.origin}/analyse?record=${analysis.record}`;
+    const url = `${window.location.origin}/analyse?record=${analysis.record}&threshold=${analysis.threshold}`;
     try {
       await navigator.clipboard.writeText(url);
       toast("Link copied", { description: url, tone: "success" });
