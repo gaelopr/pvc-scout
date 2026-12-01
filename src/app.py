@@ -43,7 +43,7 @@ st.markdown(
     """
 <style>
   html, body, [class*="css"] { font-family: Inter, "Segoe UI", system-ui, sans-serif; }
-  .block-container { padding-top: 1.6rem; max-width: 1280px; }
+  .block-container { padding-top: 3.6rem; max-width: 1280px; }
   .hero-title { font-size: 27px; font-weight: 700; letter-spacing: -0.02em; color: #1f2933; line-height: 1.1; }
   .hero-sub { color: #5b6b7c; font-size: 13.5px; margin-top: 3px; }
   .pill { display: inline-block; background: #eef6f4; color: #0f766e; border: 1px solid #d5e8e3;
@@ -138,8 +138,14 @@ def clean_axes(ax):
 # --------------------------------------------------------------------------- #
 st.markdown(
     """
-<div style="display:flex;align-items:flex-start;gap:14px">
-  <div style="font-size:30px;line-height:1">🫀</div>
+<div style="display:flex;align-items:flex-start;gap:12px">
+  <svg width="34" height="34" viewBox="0 0 24 24" fill="none" aria-hidden="true"
+       style="margin-top:2px;flex:none">
+    <path d="M12 20.5s-7.5-4.6-7.5-9.7A4.3 4.3 0 0 1 12 8a4.3 4.3 0 0 1 7.5 2.8c0 5.1-7.5 9.7-7.5 9.7z"
+          fill="#d64545"/>
+    <path d="M2.6 13.1h4l1.5-3.2 2.2 6.2 1.8-4.2 1.3 1.2h7.9" stroke="#0f766e"
+          stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
   <div>
     <div class="hero-title">PVC Scout</div>
     <div class="hero-sub">Ventricular ectopic beat detection and PVC-burden estimation from one ECG lead</div>
@@ -229,18 +235,22 @@ with tab_analyse:
         st.caption("Uploaded signal: no reference annotations, so only predicted numbers are shown. "
                    "Sensitivity and PPV can only be measured on labelled data.")
 
-    c = st.columns(5)
+    c = st.columns([1.0, 1.2, 1.2, 1.25])
     c[0].metric("Beats analysed", f"{int(eval_mask.sum()):,}")
-    c[1].metric("PVC burden (predicted)", f"{burden_pred:.1f}%")
+    c[1].metric("PVC burden · predicted", f"{burden_pred:.1f}%",
+                help="Share of detected beats classified as ventricular ectopic")
     if d["has_ref"]:
-        c[2].metric("PVC burden (reference)", f"{burden_ref:.1f}%",
-                    delta=f"{burden_pred - burden_ref:+.1f} pp", delta_color="off")
-        c[3].metric("Sensitivity", "n/a" if np.isnan(se) else f"{se:.2f}")
-        c[4].metric("PPV", "n/a" if np.isnan(ppv) else f"{ppv:.2f}")
+        c[2].metric("PVC burden · reference", f"{burden_ref:.1f}%",
+                    delta=f"{burden_pred - burden_ref:+.1f} pp", delta_color="off",
+                    help="Share of beats that MIT-BIH cardiologists labelled V (or E)")
+        se_s = "n/a" if np.isnan(se) else f"{se:.2f}"
+        ppv_s = "n/a" if np.isnan(ppv) else f"{ppv:.2f}"
+        c[3].metric("Sensitivity / PPV", f"{se_s} / {ppv_s}",
+                    help="Beat-level, on this record, against the reference labels. 'n/a' means the record "
+                         "has no beats of the relevant kind (e.g. no PVCs at all).")
     else:
         c[2].metric("Beats flagged", f"{int(y_pred.sum()):,}")
-        c[3].metric("Duration", f"{d['duration_s']/60:.1f} min")
-        c[4].metric("Lead", d["lead"])
+        c[3].metric("Duration · lead", f"{d['duration_s']/60:.1f} min · {d['lead']}")
 
     if d["has_ref"]:
         st.caption(
