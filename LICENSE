@@ -19,10 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-This project uses the MIT-BIH Arrhythmia Database, distributed by PhysioNet
-under the Open Data Commons Attribution License (ODC-BY 1.0). The database and
-its derived annotations remain subject to that licence and must be attributed
-to Moody GB and Mark RG (2001).

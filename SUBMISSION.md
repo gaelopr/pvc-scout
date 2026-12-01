@@ -3,7 +3,7 @@
 *Copy-paste source for the Devpost form. Every number here comes from
 `reports/metrics.json`, produced by `src/train_eval.py`.*
 
-**Track(s):** Grand Prize · Excellence in Research & Reproducibility · Most Promising Venture · Best User Interface
+**Track(s):** Grand Prize · Excellence in Research & Reproducibility · Most Promising Venture · Best User Interface · Best Presentation
 
 ## Inspiration / problem and who has it
 
@@ -122,9 +122,30 @@ start, stop or change treatment. Not a diagnostic device; no regulatory clearanc
 MIT-BIH Arrhythmia Database v1.0.0, Moody & Mark 2001, PhysioNet, ODC-BY 1.0 (data and
 cardiologist reference labels). Pan & Tompkins 1985 (QRS detection algorithm,
 re-implemented). de Chazal et al. 2004 (inter-patient DS1/DS2 split). NumPy, SciPy,
-scikit-learn, wfdb, pandas, Matplotlib, Streamlit, joblib. Every line of code was drafted
-with an AI coding assistant (Freebuff coding agent) and reviewed by the author; all numbers
-are produced by the repository's scripts.
+scikit-learn, wfdb, pandas, Matplotlib, Streamlit, joblib. **AI tools:** written with Freebuff
+(the Codebuff coding agent), which drafted the code, the evaluation harness, the README, this
+description and the demo voiceover script from the author's specification; the author chose the
+task, protocol, baselines and thresholds, ran the pipeline, and reviewed the outputs. All
+numbers are produced by the repository's scripts, not by the model.
+
+## Path to adoption (Most Promising Venture)
+
+**Who would pay.** Holter and telemetry reading services, which bill per recording read and
+carry a backlog; and vendors shipping single-lead wearables or patch monitors, who need a
+burden number for a clinician rather than a raw strip.
+
+**Why the economics work.** Inference is ~4 s of one CPU core per half-hour record, with no GPU
+and no network, on the workstation a reading service already has. The saving is reader
+attention: triage by predicted burden, review flagged minutes instead of 100,000 beats.
+
+**What adoption would require, in order.** A pacing/artifact gate that refuses to score (the
+117 failure is disqualifying for clinical use as it stands), probability calibration per site,
+external validation on a second cohort, and a reader study showing a tech reaches the same
+burden from flagged minutes faster than from a full read.
+
+**Evidence of demand: none yet.** No interviews, no pilot, no letters of intent. What exists is
+a quantified bottleneck (backlogged reads, clinics with no reader) and a working, evaluated
+pipeline. The honest status is a promising prototype, not a validated product.
 
 ## Running it
 
