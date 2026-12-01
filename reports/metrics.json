@@ -140,8 +140,7 @@
           29.678910566468744
         ]
       },
-      "burden_mae_pp": 17.21879288374391,
-      "runtime_seconds": null
+      "burden_mae_pp": 17.21879288374391
     },
     "prematurity_rule": {
       "features": [
@@ -190,8 +189,7 @@
           8.12307143119928
         ]
       },
-      "burden_mae_pp": 5.061957146823106,
-      "runtime_seconds": null
+      "burden_mae_pp": 5.061957146823106
     },
     "logreg_rr": {
       "features": [
@@ -247,8 +245,7 @@
           15.334504382809842
         ]
       },
-      "burden_mae_pp": 7.138916809302947,
-      "runtime_seconds": null
+      "burden_mae_pp": 7.138916809302947
     },
     "logreg_all": {
       "features": [
@@ -316,8 +313,7 @@
           2.762716774372798
         ]
       },
-      "burden_mae_pp": 1.4530448334109984,
-      "runtime_seconds": null
+      "burden_mae_pp": 1.4530448334109984
     },
     "gbdt_no_template": {
       "features": [
@@ -383,8 +379,7 @@
           9.976858444830931
         ]
       },
-      "burden_mae_pp": 4.185939779871993,
-      "runtime_seconds": null
+      "burden_mae_pp": 4.185939779871993
     },
     "gbdt_all": {
       "features": [
@@ -452,8 +447,7 @@
           3.4344880672982243
         ]
       },
-      "burden_mae_pp": 1.8300377956018168,
-      "runtime_seconds": null
+      "burden_mae_pp": 1.8300377956018168
     }
   },
   "peak_oracle": {

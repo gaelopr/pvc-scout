@@ -22,7 +22,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-from ecgpipe import build_beat_set, load_ecg_csv, process_record
+from ecgpipe import FEATURE_NAMES, build_beat_set, load_ecg_csv, process_record
 
 ROOT = Path(__file__).resolve().parent.parent
 ART, REP, FIG = ROOT / "artifacts", ROOT / "reports", ROOT / "reports" / "figures"
@@ -34,9 +34,12 @@ C = {
     "fn": "#8e44ad",
     "normal": "#b6c2cf",
     "accent": "#0f766e",
-    "muted": "#64748b",
 }
+F = {name: i for i, name in enumerate(FEATURE_NAMES)}
 
+
+class UnusableSignal(ValueError):
+    """A readable file that nevertheless cannot be scored."""
 st.set_page_config(page_title="PVC Scout", page_icon="🫀", layout="wide")
 
 st.markdown(
@@ -98,11 +101,17 @@ def analyse_record(rec_id: str) -> dict:
 def analyse_upload(payload: bytes, fs_in: int, units: str) -> dict:
     x, fs = load_ecg_csv(payload, fs_in, units=units)
     b = build_beat_set(x, fs, rec_id="upload", lead="uploaded")
+    if b.duration_s < 10:
+        raise UnusableSignal(f"Signal is only {b.duration_s:.1f} s long; at least 10 s is needed "
+                             "for a stable per-record rhythm template.")
+    if len(b.r_peaks) == 0:
+        raise UnusableSignal("No QRS complexes were detected in this signal, so it cannot be "
+                             "scored. Check the sampling rate and that the file holds raw ECG "
+                             "amplitudes rather than, say, RR intervals.")
     prob = bundle["model"].predict_proba(np.asarray(b.features, float))[:, 1]
     return {
         "fs": b.fs, "clean": b.clean, "r_peaks": b.r_peaks, "labels": b.labels,
         "symbols": b.symbols, "prob": prob, "features": b.features,
-        "det_tp": 0, "det_fp": 0, "det_fn": 0,
         "duration_s": b.duration_s, "lead": "uploaded", "has_ref": False, "name": "Uploaded signal",
     }
 
@@ -200,12 +209,11 @@ if source.startswith("Upload"):
         st.stop()
     try:
         d = analyse_upload(upload.getvalue(), int(fs_in), units)
+    except UnusableSignal as exc:
+        st.error(str(exc))
+        st.stop()
     except Exception as exc:  # noqa: BLE001 - surface the reason to the user
         st.error(f"Could not read that file: {exc}")
-        st.stop()
-    if d["duration_s"] < 10:
-        st.error(f"Signal is only {d['duration_s']:.1f} s long; at least 10 s is needed for a stable "
-                 "per-record rhythm template.")
         st.stop()
 else:
     d = analyse_record(rec)
@@ -331,9 +339,12 @@ with tab_analyse:
                 "time (s)": round(float(r_peaks[i] / fs), 2),
                 "probability": round(float(prob[i]), 3),
                 "reference": d["symbols"][i] if d["has_ref"] else "—",
-                "RR prev (ms)": round(float(d["features"][i, 0]), 0) if np.isfinite(d["features"][i, 0]) else None,
-                "RR / median": round(float(d["features"][i, 2]), 2) if np.isfinite(d["features"][i, 2]) else None,
-                "QRS width (ms)": round(float(d["features"][i, 8]), 0) if np.isfinite(d["features"][i, 8]) else None,
+                "RR prev (ms)": round(float(d["features"][i, F["rr_prev_ms"]]), 0)
+                if np.isfinite(d["features"][i, F["rr_prev_ms"]]) else None,
+                "RR / median": round(float(d["features"][i, F["rr_ratio_prev"]]), 2)
+                if np.isfinite(d["features"][i, F["rr_ratio_prev"]]) else None,
+                "QRS width (ms)": round(float(d["features"][i, F["qrs_width_ms"]]), 0)
+                if np.isfinite(d["features"][i, F["qrs_width_ms"]]) else None,
             })
         table = pd.DataFrame(rows)
         st.dataframe(table, hide_index=True, height=230, use_container_width=True)

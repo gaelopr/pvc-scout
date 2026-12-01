@@ -61,7 +61,6 @@ FEATURE_NAMES = [
     "template_resid",
 ]
 RR_FEATURES = FEATURE_NAMES[:8]
-MORPH_FEATURES = FEATURE_NAMES[8:]
 
 
 # --------------------------------------------------------------------------- #
@@ -85,8 +84,8 @@ def preprocess(x: np.ndarray, fs: int = FS) -> np.ndarray:
 # --------------------------------------------------------------------------- #
 # QRS detection (Pan-Tompkins family)
 # --------------------------------------------------------------------------- #
-def detect_r_peaks(x: np.ndarray, fs: int = FS) -> tuple[np.ndarray, np.ndarray]:
-    """Return (r_peak_sample_indices, integrated_energy_signal).
+def detect_r_peaks(x: np.ndarray, fs: int = FS) -> np.ndarray:
+    """Return the R-peak sample indices found in `x`.
 
     Derivative -> squaring -> 150 ms moving-window integration, then peak
     picking with adaptive signal/noise thresholds (SPKI, NPKI) and a
@@ -98,7 +97,7 @@ def detect_r_peaks(x: np.ndarray, fs: int = FS) -> tuple[np.ndarray, np.ndarray]
 
     peaks, _ = sps.find_peaks(mwi, distance=int(0.20 * fs))
     if peaks.size == 0:
-        return np.array([], dtype=int), mwi
+        return np.array([], dtype=int)
 
     init_n = int(2.0 * fs)
     init_peaks = peaks[peaks < init_n]
@@ -149,7 +148,7 @@ def detect_r_peaks(x: np.ndarray, fs: int = FS) -> tuple[np.ndarray, np.ndarray]
                 rejected.append((p, v))
 
     if not accepted:
-        return np.array([], dtype=int), mwi
+        return np.array([], dtype=int)
 
     # Refine each detection to the local extremum of the filtered ECG.
     clean = bandpass(x, 1.0, 40.0, fs, order=2)
@@ -171,7 +170,7 @@ def detect_r_peaks(x: np.ndarray, fs: int = FS) -> tuple[np.ndarray, np.ndarray]
                 out[-1] = p
         else:
             out.append(p)
-    return np.array(out, dtype=int), mwi
+    return np.array(out, dtype=int)
 
 
 # --------------------------------------------------------------------------- #
@@ -241,7 +240,6 @@ class BeatSet:
     det_fn: int
     template: np.ndarray = field(repr=False, default_factory=lambda: np.zeros(0))
     clean: np.ndarray = field(repr=False, default_factory=lambda: np.zeros(0))
-    raw: np.ndarray = field(repr=False, default_factory=lambda: np.zeros(0))
     fs: int = FS
     lead: str = ""
     has_reference: bool = False
@@ -396,9 +394,8 @@ def build_beat_set(raw: np.ndarray, fs: int, ref_samples=None, ref_symbols=None,
 
     if force_peaks is not None:
         r_peaks = np.asarray(force_peaks, dtype=int)
-        _, tp, fp, fn = match_to_reference(r_peaks, np.asarray(force_peaks, dtype=int), fs)
     else:
-        r_peaks, _ = detect_r_peaks(raw, fs)
+        r_peaks = detect_r_peaks(raw, fs)
 
     labels = np.full(len(r_peaks), -1, dtype=int)
     symbols: list[str] = ["?"] * len(r_peaks)
@@ -431,7 +428,6 @@ def build_beat_set(raw: np.ndarray, fs: int, ref_samples=None, ref_symbols=None,
         det_fp=fp,
         det_fn=fn,
         clean=clean,
-        raw=raw,
         fs=fs,
         lead=lead,
         has_reference=bool(has_ref),
@@ -501,37 +497,19 @@ def load_ecg_csv(source, fs_in: float, units: str = "mV", fs_out: int = FS) -> t
             continue  # header or non-numeric line
     if not rows:
         raise ValueError("No numeric samples found in the file.")
-    width = min(len(r) for r in rows)
-    arr = np.array([r[:width] for r in rows], dtype=np.float64)
+    # Most common row length: one ragged row (a missing trailing value) must not
+    # shrink every row and hand us the time column as the ECG.
+    width = int(np.bincount([len(r) for r in rows]).argmax())
+    arr = np.array([r[:width] for r in rows if len(r) >= width], dtype=np.float64)
     x = arr[:, -1]
-    x = x[np.isfinite(x)]
-    if x.size == 0:
+    finite = np.isfinite(x)
+    if not finite.any():
         raise ValueError("The ECG column contains no finite values.")
+    if not finite.all():
+        # Interpolate dropouts in place: deleting samples would silently shorten
+        # the recording and shift every timestamp after the gap.
+        x = np.interp(np.arange(x.size), np.flatnonzero(finite), x[finite])
     if units.lower() in ("uv", "µv", "microvolt"):
         x = x / 1000.0
     x = resample_ecg(x, fs_in, fs_out)
     return x, int(fs_out)
-
-
-def plot_signal(ax, beat: BeatSet, start_s: float, dur_s: float = 10.0, threshold_mask=None):
-    """Plot a window of the record with detected beats marked (for the demo)."""
-    fs = beat.fs
-    i0, i1 = int(start_s * fs), int(min(len(beat.raw), (start_s + dur_s) * fs))
-    t = np.arange(i0, i1) / fs
-    ax.plot(t, beat.clean[i0:i1], lw=0.8, color="#2b3a55")
-    sel = (beat.r_peaks >= i0) & (beat.r_peaks < i1)
-    r = beat.r_peaks[sel]
-    lab = beat.labels[sel]
-    flags = None if threshold_mask is None else threshold_mask[sel]
-    for p, y, f in zip(r, lab, flags if flags is not None else [None] * len(r)):
-        if y == 1:
-            color, tag = "#c0392b", "reference PVC"
-        else:
-            color, tag = "#7f8c8d", "reference non-PVC"
-        ax.axvline(p / fs, color=color, lw=1.0, alpha=0.8)
-        if f:
-            ax.plot(p / fs, beat.clean[p], "o", ms=5, mfc="none", mec="#e67e22", mew=1.6)
-    ax.set_xlabel("time (s)")
-    ax.set_ylabel("ECG (mV)")
-    ax.set_xlim(t[0], t[-1])
-    return ax

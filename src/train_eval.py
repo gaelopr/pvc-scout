@@ -203,7 +203,7 @@ def main():
     ]
 
     results, rows, fitted = {}, [], {}
-    te_primary = None
+    primary = None
     for name, feats, kind in specs:
         out = fit_predict(df, feats, kind)
         t, y_pred, y_pred_va, yva, yte, te = out[:6]
@@ -212,8 +212,7 @@ def main():
         ci = bootstrap_ci(te, y_pred)
         burden_mae = float(np.mean(np.abs(per_record_table(te, y_pred)["burden_err_pp"])))
         results[name] = {"features": feats, "threshold": t, "val": val_met, "test": met,
-                         "test_ci95": ci, "burden_mae_pp": burden_mae,
-                         "runtime_seconds": None}
+                         "test_ci95": ci, "burden_mae_pp": burden_mae}
         rows.append({"model": name, "n_features": len(feats), "threshold": round(t, 4),
                      "val_f1": round(val_met["f1"], 4),
                      "test_sensitivity": round(met["sensitivity"], 4),
@@ -223,7 +222,7 @@ def main():
         if kind in ("gbdt", "logreg"):
             fitted[name] = out[6]
         if name == "gbdt_all":
-            te_primary = (te, y_pred, met, y_pred_va, out[7] if len(out) > 7 else None)
+            primary = (te, y_pred)
             per_record_table(te, y_pred).to_csv(REP / "per_record_test.csv", index=False)
 
     comp = pd.DataFrame(rows).sort_values("test_f1", ascending=False)
@@ -239,7 +238,7 @@ def main():
         oracle[name] = {"threshold": t, "test": metrics(yte, y_pred)}
 
     # ---- sensitivity analysis: drop 202 (same subject as 201, which is in DS1)
-    te, y_pred, met, _, _ = te_primary
+    te, y_pred = primary
     keep = te["record"].to_numpy() != "202"
     no202 = metrics(te["y"].to_numpy(int)[keep], y_pred[keep])
 
@@ -289,7 +288,7 @@ def main():
     strip_rec = "200"
     b = process_record(strip_rec)
     rng = np.random.default_rng(SEED)
-    cands = b.r_peaks[(b.r_peaks > b.fs * 60) & (b.r_peaks < b.fs * (len(b.raw) / b.fs - 20))]
+    cands = b.r_peaks[(b.r_peaks > b.fs * 60) & (b.r_peaks < b.fs * (b.duration_s - 20))]
     start = int((cands[rng.integers(len(cands))] / b.fs) // 5 * 5)
     model, feats, thr = fitted["gbdt_all"], all_feats, results["gbdt_all"]["threshold"]
     Xb = pd.DataFrame(b.features, columns=all_feats)
