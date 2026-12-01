@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="PVC Scout: a narrow heartbeat followed by a wide ventricular ectopic beat, marked in red">
+  <title>PVC Scout</title>
+  <rect x="24" y="24" width="464" height="464" rx="120" fill="#0f172a"/>
+  <path d="M64 352 L120 352 L130 404 L150 182 L180 168 L198 398 L210 352 L312 352" fill="none" stroke="#cfe9e3" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M312 352 L330 414 L350 240 L384 212 L404 402 L420 352" fill="none" stroke="#d64545" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M420 352 L448 352" fill="none" stroke="#cfe9e3" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

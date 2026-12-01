@@ -26,6 +26,7 @@ from ecgpipe import FEATURE_NAMES, build_beat_set, load_ecg_csv, process_record
 
 ROOT = Path(__file__).resolve().parent.parent
 ART, REP, FIG = ROOT / "artifacts", ROOT / "reports", ROOT / "reports" / "figures"
+LOGO_SVG = (ROOT / "assets" / "logo.svg").read_text(encoding="utf-8")
 
 C = {
     "signal": "#22303f",
@@ -47,6 +48,8 @@ st.markdown(
 <style>
   html, body, [class*="css"] { font-family: Inter, "Segoe UI", system-ui, sans-serif; }
   .block-container { padding-top: 3.6rem; max-width: 1280px; }
+  .hero-logo { width: 40px; height: 40px; flex: none; margin-top: 1px; }
+  .hero-logo svg { display: block; width: 100%; height: 100%; }
   .hero-title { font-size: 27px; font-weight: 700; letter-spacing: -0.02em; color: #1f2933; line-height: 1.1; }
   .hero-sub { color: #5b6b7c; font-size: 13.5px; margin-top: 3px; }
   .pill { display: inline-block; background: #eef6f4; color: #0f766e; border: 1px solid #d5e8e3;
@@ -146,15 +149,9 @@ def clean_axes(ax):
 # Header
 # --------------------------------------------------------------------------- #
 st.markdown(
-    """
+    f"""
 <div style="display:flex;align-items:flex-start;gap:12px">
-  <svg width="34" height="34" viewBox="0 0 24 24" fill="none" aria-hidden="true"
-       style="margin-top:2px;flex:none">
-    <path d="M12 20.5s-7.5-4.6-7.5-9.7A4.3 4.3 0 0 1 12 8a4.3 4.3 0 0 1 7.5 2.8c0 5.1-7.5 9.7-7.5 9.7z"
-          fill="#d64545"/>
-    <path d="M2.6 13.1h4l1.5-3.2 2.2 6.2 1.8-4.2 1.3 1.2h7.9" stroke="#0f766e"
-          stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
-  </svg>
+  <div class="hero-logo">{LOGO_SVG}</div>
   <div>
     <div class="hero-title">PVC Scout</div>
     <div class="hero-sub">Ventricular ectopic beat detection and PVC-burden estimation from one ECG lead</div>

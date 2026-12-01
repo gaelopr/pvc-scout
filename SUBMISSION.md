@@ -3,7 +3,7 @@
 *Copy-paste source for the Devpost form. Every number here comes from
 `reports/metrics.json`, produced by `src/train_eval.py`.*
 
-**Track(s):** Grand Prize · Excellence in Research & Reproducibility · Most Promising Venture · Best User Interface · Best Presentation
+**Track(s):** Grand Prize · Excellence in Research & Reproducibility · Most Promising Venture · Best Logo · Best User Interface · Best Presentation
 
 ## Inspiration / problem and who has it
 
@@ -147,6 +147,16 @@ burden from flagged minutes faster than from a full read.
 **Evidence of demand: none yet.** No interviews, no pilot, no letters of intent. What exists is
 a quantified bottleneck (backlogged reads, clinics with no reader) and a working, evaluated
 pipeline. The honest status is a promising prototype, not a validated product.
+
+## Logo
+
+`assets/logo.svg` (vector) and `assets/logo.png` (1024 px, for the project thumbnail). A dark
+rounded square holding one short rhythm strip: a narrow normal beat in pale mint, then the PVC
+in red — wider, slurred, taller, and early. The mark states the project's thesis at a glance,
+because the thing the classifier has to notice is the one beat that looks different. The
+palette is the app's own (ink `#0f172a`, mint `#cfe9e3`, PVC red `#d64545`); it stays legible
+at 34 px in the app header and clean at 1024 px in a gallery thumbnail. Original artwork, no
+icon set, no stock art.
 
 ## Running it
 
