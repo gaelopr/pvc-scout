@@ -8,6 +8,7 @@ export interface TimelinePoint {
 
 export interface StripBeat {
   t: number;
+  p: number;
   flagged: boolean;
   ref: number | null;
 }
@@ -84,6 +85,23 @@ export interface WorstRow {
   burdenRefPct: number;
   burdenPredPct: number;
   burdenErrPp: number;
+}
+
+export interface RecordRow {
+  record: string;
+  nBeats: number;
+  pvcRef: number;
+  pvcPred: number;
+  sensitivity: number | null;
+  ppv: number | null;
+  burdenRefPct: number;
+  burdenPredPct: number;
+  burdenErrPp: number;
+}
+
+export interface RecordIndex {
+  rows: RecordRow[];
+  threshold: number;
 }
 
 export interface Metrics {

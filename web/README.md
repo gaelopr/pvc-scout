@@ -56,19 +56,40 @@ off.
 ## Layout
 
 ```
-app/page.tsx                 one page: the analyser
+app/page.tsx                 Overview: headline metrics, quick run, recent runs
+app/analyse/page.tsx         Analyser: record/upload controls, charts, flagged beats
+app/records/page.tsx         The 22 held-out records, sortable and filterable
+app/evaluation/page.tsx      Held-out metrics, model comparison, failure cases
+app/method/page.tsx          Pipeline, harms, limitations, attribution
 app/api/metrics/route.ts     proxies reports/metrics.json
+app/api/records/route.ts     proxies reports/per_record_test.csv
 app/api/analyze/route.ts     POST a held-out record id
 app/api/analyze-upload/route.ts  POST a CSV/TXT upload
 app/api/strip/route.ts       POST a 12-second window of the signal
 app/api/history/route.ts     GET recent runs from Supabase
-components/ScoutApp.tsx      state, controls, tabs
-components/BurdenChart.tsx   per-minute burden, SVG
-components/EcgStrip.tsx      12-second strip with beat marks, SVG
-components/Evaluation.tsx    held-out tables
-components/Method.tsx        pipeline, harms, limits, attribution
-lib/                         types, Python client, Supabase helpers
+components/app/              app shell, shared analysis state, command palette
+components/ui/               design-system primitives, icons, toasts
+components/analyse/          burden chart, ECG strip, flagged-beat table
+components/views/            the five screens
+lib/                         types, formatting, Python client, Supabase helpers
 ```
+
+## Interaction notes
+
+- `⌘K` / `Ctrl+K` (or `/`) opens the command palette: navigate, jump to any
+  held-out record, copy the current analysis link, reset the threshold.
+- Analyses live in one provider above the routes, so moving between pages does
+  not re-run the pipeline. The last record and threshold are kept in
+  `sessionStorage`, and `/analyse?record=117` is a direct link to a run.
+- The burden chart and ECG strip are interactive: hover for per-minute values
+  and per-beat probabilities; `←`/`→` step the 12-second window.
+- The flagged-beat table and the records table sort, filter, paginate and export
+  from the data already on screen.
+- Charts are hand-drawn SVG rather than a charting dependency; there is no UI
+  framework beyond Tailwind, React and `@supabase/supabase-js`.
+- Toasts confirm every run, export and copy; skeletons cover the first load and
+  every in-flight analysis; errors are shown inline with the reason from the
+  Python service.
 
 ## Checks
 

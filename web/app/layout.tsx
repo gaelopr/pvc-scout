@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
+import { AppShell } from "@/components/app/app-shell";
+import { ToastProvider } from "@/components/ui/toast";
 import "./globals.css";
 
 const inter = Inter({
@@ -15,7 +17,10 @@ const mono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "PVC Scout — ventricular ectopic burden from one ECG lead",
+  title: {
+    default: "PVC Scout — ventricular ectopic burden from one ECG lead",
+    template: "%s · PVC Scout",
+  },
   description:
     "Detect ventricular ectopic beats and estimate PVC burden from a single-lead ECG, with the held-out evaluation alongside every number.",
   icons: [{ url: "/logo.svg", type: "image/svg+xml" }],
@@ -24,7 +29,11 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${inter.variable} ${mono.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full">
+        <ToastProvider>
+          <AppShell>{children}</AppShell>
+        </ToastProvider>
+      </body>
     </html>
   );
 }

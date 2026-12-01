@@ -132,6 +132,7 @@ def _strip(entry: dict, start_s: float, span_s: float = STRIP_SPAN_S) -> dict:
     in_window = np.flatnonzero((beats.r_peaks >= i0) & (beats.r_peaks < i1))
     marks = [{
         "t": round(float(beats.r_peaks[i] / fs), 3),
+        "p": round(float(entry["prob"][i]), 3),
         "flagged": bool(entry["prob"][i] >= entry["_threshold"]),
         "ref": int(beats.labels[i]) if beats.has_reference else None,
     } for i in in_window]
@@ -275,6 +276,29 @@ def strip_window(analysis_id: str, start_s: float, span_s: float = STRIP_SPAN_S)
             f"{MAX_CACHE} analyses)."
         )
     return _strip(entry, float(start_s), float(span_s))
+
+
+def records_payload() -> dict:
+    """Per-record held-out results, so the UI can browse and compare records."""
+    per_record = pd.read_csv(REP / "per_record_test.csv")
+
+    def optional(value, digits: int = 3):
+        return None if pd.isna(value) else round(float(value), digits)
+
+    rows = [{
+        "record": str(row.record),
+        "nBeats": int(row.n_beats),
+        "pvcRef": int(row.pvc_ref),
+        "pvcPred": int(row.pvc_pred),
+        "sensitivity": optional(row.sensitivity),
+        "ppv": optional(row.ppv),
+        "burdenRefPct": round(float(row.burden_ref_pct), 2),
+        "burdenPredPct": round(float(row.burden_pred_pct), 2),
+        "burdenErrPp": round(float(row.burden_err_pp), 2),
+    } for row in per_record.itertuples()]
+    rows.sort(key=lambda row: int(row["record"]))
+
+    return {"rows": rows, "threshold": round(default_threshold(), 5)}
 
 
 def metrics_payload() -> dict:

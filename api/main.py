@@ -60,6 +60,14 @@ def metrics() -> dict:
         raise HTTPException(503, f"Reports are missing on the server: {exc}") from exc
 
 
+@app.get("/records")
+def records() -> dict:
+    try:
+        return service.records_payload()
+    except FileNotFoundError as exc:
+        raise HTTPException(503, f"Reports are missing on the server: {exc}") from exc
+
+
 @app.post("/analyze")
 def analyze(request: RecordRequest) -> dict:
     threshold = request.threshold if request.threshold is not None else service.default_threshold()
