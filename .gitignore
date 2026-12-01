@@ -27,3 +27,6 @@ web/.env.local
 web/.env*.local
 web/next-env.d.ts
 web/tsconfig.tsbuildinfo
+
+# Demo recordings are kept out of the repository (binary media)
+demo/*.mp4

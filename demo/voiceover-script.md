@@ -7,8 +7,9 @@ picture ends at 1:24.
 The read is **195 words**, about 81 seconds of speech inside 84 seconds of picture — the pauses are
 the point, so don't fill them.
 
-**How to record.** Play the video at 1× in one window with its audio muted, and say each line as its
-cue arrives. One take; if you slip, restart that section rather than patching a word. Leave half a
+**How to record.** The 84 s picture is not committed to this repository (binary media stays out of
+git); keep it next to this script while recording. Play it at 1× in one window with its audio muted,
+and say each line as its cue arrives. One take; if you slip, restart that section rather than patching a word. Leave half a
 second of silence at the top so the tracks can be aligned. Then:
 
 ```bash
