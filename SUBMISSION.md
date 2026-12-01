@@ -1,0 +1,137 @@
+# Submission text — PVC Scout
+
+*Copy-paste source for the Devpost form. Every number here comes from
+`reports/metrics.json`, produced by `src/train_eval.py`.*
+
+**Track(s):** Grand Prize · Excellence in Research & Reproducibility · Most Promising Venture · Best User Interface
+
+## Inspiration / problem and who has it
+
+PVC burden — the share of heartbeats that are ventricular ectopic — is a routine input to
+arrhythmia risk after a heart attack and to the work-up for PVC-induced cardiomyopathy.
+It is usually obtained from a 24-hour Holter: ~100,000 beats that a human has to look at.
+The bottleneck is attention. A reading service has a backlog, a small clinic has a
+single-lead device and no reader, and a patient's burden is often never quantified at all.
+This project estimates that number from one lead, on a CPU, in ~4 seconds per half-hour
+recording.
+
+## What it does
+
+Loads a single-lead ECG, detects QRS complexes, describes each beat with 20 timing and
+morphology features, and classifies ventricular ectopic beats with gradient boosting. It
+reports PVC burden (%) and lists the beats that drove the estimate, so a reviewer sees
+*why* the number is what it is.
+
+## Method
+
+1. 60 Hz notch + 0.5–40 Hz zero-phase band-pass (SciPy SOS filtering).
+2. Pan–Tompkins-style QRS detector written for this project: 5–15 Hz band, derivative,
+   squaring, 150 ms integration, adaptive SPKI/NPKI thresholds, search-back, refractory
+   period, refinement to the local extremum.
+3. Per-beat features: RR timing (prematurity ratio, compensatory-pause ratio, local RR
+   variability, rate) and morphology (QRS width from a smoothed derivative envelope,
+   amplitudes, slopes, area, 5–15 Hz / 0.5–5 Hz energy ratio, skewness, kurtosis, zero
+   crossings, correlation with the patient's own median beat).
+4. `HistGradientBoostingClassifier` (scikit-learn, balanced class weights), decision
+   threshold tuned once on 5 validation records.
+
+## Evaluation
+
+**Data.** MIT-BIH Arrhythmia Database (PhysioNet, ODC-BY): 48 records / 47 subjects, beat
+annotations by two cardiologists. 108,658 annotated beats, 7,236 ventricular ectopic.
+
+**Protocol.** de Chazal DS1/DS2 inter-patient split: 17 train records, 5 validation records
+(seed 20261201), **22 held-out DS2 records scored once**. Paced records 102/104/107/217
+excluded as in the AAMI convention. Test: 49,225 beats, 3,182 PVCs (6.46% prevalence).
+
+**Metric.** Beat-level sensitivity / PPV / F1 for the ventricular-ectopic class on held-out
+patients, and per-record PVC-burden MAE in percentage points. 95% CIs from 2,000 bootstrap
+resamples over records.
+
+**Results.**
+
+| Model | Sensitivity | PPV | F1 | Burden MAE |
+|---|---|---|---|---|
+| Gradient boosting, all features | 0.991 | 0.788 | 0.878 | 1.83 pp |
+| Logistic regression, all features | 0.981 | 0.795 | 0.878 | 1.45 pp |
+| Ablation: no per-patient template | 0.989 | 0.598 | 0.746 | 4.19 pp |
+| Clinical rule: RR prematurity | 0.895 | 0.526 | 0.663 | 5.06 pp |
+| Clinical rule: QRS width ≥ ~89 ms | 0.546 | 0.165 | 0.253 | 17.22 pp |
+
+CIs (gradient boosting): sensitivity 0.982–0.996, PPV 0.515–0.917, F1 0.678–0.953, burden
+MAE 0.70–3.43 pp.
+
+**Cost.** CPU only, ~4.0 s per 30-minute record (mean over 48 records, 2.7–5.7 s).
+No GPU, no network at inference.
+
+**What the comparison means.** QRS width alone is a poor PVC detector; timing alone is
+better but far from sufficient; morphology adds 0.21 F1 over timing-only, and the
+per-patient template features add 0.13 F1 over the same model without them. A logistic
+regression matches gradient boosting, so the gain is in the features, not the model class.
+
+**Error decomposition.** On annotated R peaks instead of detected peaks, PPV rises 0.788 →
+0.857 at unchanged sensitivity: about a third of false positives are detector errors.
+Our detector itself scores Se 0.9966 / PPV 0.9856 against the cardiologist marks across all
+48 records and 108,658 beats.
+
+**Leakage check.** Record 202 shares its subject with training record 201; removing 202
+from the test set leaves sensitivity 0.991 / PPV 0.791.
+
+## Who benefits, and who could be harmed
+
+*Benefits:* Holter reading services could triage by predicted burden and review flagged
+minutes instead of whole recordings; clinics with single-lead devices and no cardiologist
+get a quantified burden.
+
+*Harms:* false negatives hide a high burden; false positives cause anxiety, extra visits
+and possibly unnecessary antiarrhythmic therapy. The dangerous failure mode is quantified
+below. Output is a research estimate, requires clinician review, and must never be used to
+start, stop or change treatment. Not a diagnostic device; no regulatory clearance.
+
+## Limitations (and where this stops being useful)
+
+* **Paced rhythms break it.** Record 117 (fully paced, 0.0% reference PVC burden) is
+  predicted at **15.1%**; record 222 (0.0%) at 4.1%; record 105 (1.6%) at 9.3%. Paced and
+  multiform beats look ventricular, and the model has almost no paced beats in training.
+  Any deployment must detect pacing first and refuse to score — this version does not.
+* **Single lead, one database.** MLII only (V1 carries bundle-branch information). MIT-BIH
+  is 47 patients recorded 1975–1979, enriched for hard arrhythmias: a test bed, not a
+  population sample. Four records lack MLII and fall back to channel 0.
+* **Fusion beats (`F`)** are excluded rather than modelled; they are the least reproducible
+  label in the database.
+* **Probabilities are not calibrated.** The operating threshold is 0.015 because of balanced
+  class weights; only the ranking is meaningful.
+* **No external validation** on PTB-XL/CPSC, no prospective deployment, no subgroup analysis.
+* **Burden is conditional on beat detection** (denominator: labelled detected beats), which
+  slightly flatters burden accuracy.
+* Detector misses 0.34% of beats, concentrated in artifact/paced records.
+
+## What I would do with another month
+
+1. External validation on PTB-XL and CPSC-2021, including age/sex subgroups.
+2. A paced-beat class plus a "refuse to score" path (the 117 failure is an architecture
+   problem, not a tuning problem).
+3. Probability calibration (isotonic, held-out split) so the threshold is a clinical choice.
+4. Two-lead morphology and a beat-sequence model, so bigeminy/trigeminy patterns are
+   representable.
+5. A reader study: does a flagged-minutes view get a tech to the reference burden faster
+   than a full Holter read?
+
+## Attribution
+
+MIT-BIH Arrhythmia Database v1.0.0, Moody & Mark 2001, PhysioNet, ODC-BY 1.0 (data and
+cardiologist reference labels). Pan & Tompkins 1985 (QRS detection algorithm,
+re-implemented). de Chazal et al. 2004 (inter-patient DS1/DS2 split). NumPy, SciPy,
+scikit-learn, wfdb, pandas, Matplotlib, Streamlit, joblib. Every line of code was drafted
+with an AI coding assistant (Freebuff coding agent) and reviewed by the author; all numbers
+are produced by the repository's scripts.
+
+## Running it
+
+```bash
+pip install -r requirements.txt
+python src/download_data.py      # ~100 MB, cached
+python src/run_pipeline.py       # ~6 min
+python src/train_eval.py         # ~2 min, writes reports/
+streamlit run src/app.py         # demo
+```

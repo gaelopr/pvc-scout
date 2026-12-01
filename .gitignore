@@ -1,0 +1,21 @@
+# Dataset (re-download with src/download_data.py, ~73 MB)
+data/
+
+# Derived artefacts (rebuilt by src/run_pipeline.py and src/train_eval.py)
+artifacts/*.npz
+artifacts/*.joblib
+
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+
+# Local scratch files from ad-hoc checks
+tmp_*.csv
+tmp_*.py

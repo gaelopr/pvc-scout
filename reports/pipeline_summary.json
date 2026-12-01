@@ -1,0 +1,16 @@
+{
+  "detected": {
+    "mode": "detected",
+    "n_beats": 108293,
+    "n_pvc": 7118,
+    "pooled_se": 0.996640836385724,
+    "pooled_ppv": 0.9855659407166064
+  },
+  "reference": {
+    "mode": "reference",
+    "n_beats": 108658,
+    "n_pvc": 7236,
+    "pooled_se": 1.0,
+    "pooled_ppv": 1.0
+  }
+}
