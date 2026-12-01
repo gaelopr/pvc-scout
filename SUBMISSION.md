@@ -155,7 +155,7 @@ rounded square holding one short rhythm strip: a narrow normal beat in pale mint
 in red — wider, slurred, taller, and early. The mark states the project's thesis at a glance,
 because the thing the classifier has to notice is the one beat that looks different. The
 palette is the app's own (ink `#0f172a`, mint `#cfe9e3`, PVC red `#d64545`); it stays legible
-at 34 px in the app header and clean at 1024 px in a gallery thumbnail. Original artwork, no
+at 40 px in the app header and clean at 1024 px in a gallery thumbnail. Original artwork, no
 icon set, no stock art.
 
 ## Running it
