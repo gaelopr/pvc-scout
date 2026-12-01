@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import {
+  AlertIcon,
   BookIcon,
   ChartIcon,
   CloseIcon,
@@ -109,6 +110,7 @@ function SidebarFooter() {
 
 function Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const { bootError } = useAnalysis();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -253,6 +255,27 @@ function Shell({ children }: { children: ReactNode }) {
 
       <div className="overflow-x-clip lg:pl-[248px]">
         <main id="main" className="mx-auto w-full max-w-[1180px] px-4 py-6 sm:px-8 sm:py-8">
+          {bootError ? (
+            <div
+              role="alert"
+              className="mb-5 flex flex-col gap-3 rounded-xl border border-pvc/30 bg-pvc-soft/60 px-4 py-3 sm:flex-row sm:items-start"
+            >
+              <AlertIcon size={16} className="mt-0.5 shrink-0 text-pvc" />
+              <div className="min-w-0 flex-1">
+                <p className="text-[12.5px] font-semibold text-ink">
+                  The evaluation data could not be loaded
+                </p>
+                <p className="mt-0.5 text-[12px] leading-relaxed text-ink-2">{bootError}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="self-start rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 text-[12px] font-medium text-ink-2 transition hover:text-ink"
+              >
+                Retry
+              </button>
+            </div>
+          ) : null}
           {children}
         </main>
         <footer className="mx-auto w-full max-w-[1180px] px-4 pb-8 sm:px-8">

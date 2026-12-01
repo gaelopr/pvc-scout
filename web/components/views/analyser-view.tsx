@@ -126,10 +126,13 @@ export function AnalyserView() {
   const [advancedOpen, setAdvancedOpen] = useState(false);
 
   useEffect(() => {
-    if (booted.current) return;
+    // Wait for the provider to restore the last record and threshold, otherwise the
+    // first automatic run uses the defaults and disagrees with the controls.
+    if (booted.current || loadingIndex) return;
     booted.current = true;
     const params = new URLSearchParams(window.location.search);
-    if (params.get("mode") === "upload") setSource("upload");
+    const uploadMode = params.get("mode") === "upload";
+    if (uploadMode) setSource("upload");
     const target = params.get("record");
     const requestedLevel = Number(params.get("threshold"));
     const level =
@@ -144,10 +147,20 @@ export function AnalyserView() {
       ) {
         void runFromQuery(target, level);
       }
-    } else {
+    } else if (!uploadMode) {
+      // On the upload tab there is no record to run; running one would replace the
+      // empty upload panel with a record result the user never asked for.
       void ensureAnalysis();
     }
-  }, [analysis?.record, analysis?.threshold, ensureAnalysis, runFromQuery, setSource, setThreshold]);
+  }, [
+    analysis?.record,
+    analysis?.threshold,
+    ensureAnalysis,
+    loadingIndex,
+    runFromQuery,
+    setSource,
+    setThreshold,
+  ]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -179,6 +192,8 @@ export function AnalyserView() {
       const result = await runRecord(record, threshold);
       if (result) router.replace(`/analyse?record=${record}`);
     } else {
+      // An upload has no record id; leaving ?record= behind would re-run that record on reload.
+      router.replace("/analyse?mode=upload");
       await runUpload();
     }
   };
@@ -383,9 +398,16 @@ export function AnalyserView() {
                     ? `Analyse record ${record}`
                     : "Analyse upload"}
               </Button>
-              <p className="text-center text-[11px] text-faint">
-                CPU only · about 4 s for a 30-minute record
-              </p>
+              {analysis && Math.abs(analysis.threshold - threshold) > 1e-9 ? (
+                <p className="text-center text-[11px] leading-relaxed text-amber">
+                  Results below were computed at {analysis.threshold.toFixed(4)}. Run again to
+                  apply {threshold.toFixed(4)}.
+                </p>
+              ) : (
+                <p className="text-center text-[11px] text-faint">
+                  CPU only · about 4 s for a 30-minute record
+                </p>
+              )}
             </div>
           </Card>
 

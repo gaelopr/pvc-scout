@@ -101,6 +101,9 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [historySaved, setHistorySaved] = useState<boolean | null>(null);
+  // Nothing is written to sessionStorage until the stored choice has been read;
+  // otherwise the mount-time write would clobber the user's last selection.
+  const [storageReady, setStorageReady] = useState(false);
 
   const [strip, setStrip] = useState<Strip | null>(null);
   const [windowStart, setWindowStart] = useState(0);
@@ -162,11 +165,21 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
 
         if (recordsResult.status === "fulfilled") {
           setRecordIndex(recordsResult.value);
+        } else if (!cancelled) {
+          setBootError((current) =>
+            current ??
+            (recordsResult.reason instanceof Error
+              ? recordsResult.reason.message
+              : "Could not load the held-out record table."),
+          );
         }
       } catch (cause) {
         if (!cancelled) setBootError((cause as Error).message);
       } finally {
-        if (!cancelled) setLoadingIndex(false);
+        if (!cancelled) {
+          setLoadingIndex(false);
+          setStorageReady(true);
+        }
       }
     };
 
@@ -178,12 +191,13 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
   }, [refreshHistory]);
 
   useEffect(() => {
+    if (!storageReady) return;
     try {
       window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ record, threshold }));
     } catch {
       // storage is optional
     }
-  }, [record, threshold]);
+  }, [record, storageReady, threshold]);
 
   const setRecord = useCallback((next: string) => setRecordState(next), []);
 
@@ -209,6 +223,9 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
       if (inFlight.current) return null;
       const id = target ?? record;
       const cut = level ?? threshold;
+      // Keep the picker, the deep link and the run in step: a run started from the
+      // dashboard or the records table must not leave the form pointing elsewhere.
+      setRecordState(id);
       inFlight.current = true;
       setRunning(true);
       setError(null);

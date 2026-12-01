@@ -33,7 +33,10 @@ FEATURE_INDEX = {name: i for i, name in enumerate(FEATURE_NAMES)}
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 MAX_CACHE = 8
 STRIP_SPAN_S = 12.0
-MAX_FLAGGED_ROWS = 500
+# The review list is capped only to bound the JSON payload: a 30-minute record at
+# 50% burden has ~1,900 flagged beats, and truncating would hide the later ones
+# from the table, its sorting and its CSV export.
+MAX_FLAGGED_ROWS = 3000
 
 
 class UnusableSignal(ValueError):
