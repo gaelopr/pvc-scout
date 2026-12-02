@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   },
   description:
     "Detect ventricular ectopic beats and estimate PVC burden from a single-lead ECG, with the held-out evaluation alongside every number.",
-  icons: [{ url: "/logo.svg", type: "image/svg+xml" }],
+  icons: [{ url: "/logo-mark.png", type: "image/png", sizes: "512x512" }],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

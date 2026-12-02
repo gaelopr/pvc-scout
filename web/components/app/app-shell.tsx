@@ -170,7 +170,7 @@ function Shell({ children }: { children: ReactNode }) {
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-line bg-surface lg:flex">
         <Link href="/" className="flex h-16 items-center gap-2.5 px-5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.svg" alt="" width={30} height={30} />
+          <img src="/logo-mark.png" alt="" width={30} height={30} className="rounded-md" />
           <span className="min-w-0">
             <span className="block text-[14.5px] leading-none font-semibold text-ink">
               PVC Scout
@@ -208,7 +208,7 @@ function Shell({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-surface/95 px-4 backdrop-blur lg:hidden">
         <Link href="/" className="flex items-center gap-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.svg" alt="" width={26} height={26} />
+          <img src="/logo-mark.png" alt="" width={26} height={26} className="rounded-md" />
           <span className="text-[14px] font-semibold text-ink">PVC Scout</span>
         </Link>
         <div className="flex items-center gap-1">
@@ -245,7 +245,7 @@ function Shell({ children }: { children: ReactNode }) {
             <div className="flex h-14 items-center justify-between border-b border-line px-4">
               <span className="flex items-center gap-2">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/logo.svg" alt="" width={24} height={24} />
+                <img src="/logo-mark.png" alt="" width={24} height={24} className="rounded-md" />
                 <span className="text-[14px] font-semibold">PVC Scout</span>
               </span>
               <button

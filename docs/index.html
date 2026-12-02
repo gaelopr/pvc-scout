@@ -1,0 +1,955 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PVC Scout — ventricular ectopic burden from one ECG lead</title>
+    <meta
+      name="description"
+      content="PVC Scout finds ventricular ectopic beats in a single-lead ECG and reports PVC burden, evaluated on 22 patients the model never saw."
+    />
+    <meta name="theme-color" content="#05070d" />
+    <link rel="icon" href="assets/logo-mark.png" />
+    <link rel="canonical" href="https://gaelopr.github.io/pvc-scout/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="PVC Scout — AI for cardiac insight" />
+    <meta
+      property="og:description"
+      content="Ventricular ectopic burden from one ECG lead. 0.991 sensitivity, 1.83 pp burden error on 22 held-out patients."
+    />
+    <meta property="og:image" content="https://gaelopr.github.io/pvc-scout/assets/logo.png" />
+    <style>
+      :root {
+        --bg: #05070d;
+        --panel: #0b1220;
+        --panel-2: #0e1729;
+        --line: rgba(148, 163, 184, 0.16);
+        --line-strong: rgba(148, 163, 184, 0.3);
+        --text: #e9effb;
+        --muted: #93a4bd;
+        --blue: #2f7cf6;
+        --cyan: #22d3ee;
+        --amber: #f5b445;
+        --radius: 16px;
+        --mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, monospace;
+        --sans: ui-sans-serif, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+          sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--sans);
+        font-size: 16px;
+        line-height: 1.65;
+        -webkit-font-smoothing: antialiased;
+        background-image: radial-gradient(
+            900px 520px at 78% 4%,
+            rgba(47, 124, 246, 0.16),
+            transparent 70%
+          ),
+          radial-gradient(700px 420px at 8% 0%, rgba(34, 211, 238, 0.09), transparent 72%);
+        background-repeat: no-repeat;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      a:focus-visible,
+      button:focus-visible {
+        outline: 2px solid var(--cyan);
+        outline-offset: 3px;
+        border-radius: 6px;
+      }
+
+      .skip {
+        position: absolute;
+        left: -9999px;
+        top: 0;
+        z-index: 20;
+        background: var(--panel-2);
+        padding: 10px 16px;
+        border: 1px solid var(--line-strong);
+        border-radius: 8px;
+      }
+
+      .skip:focus {
+        left: 12px;
+        top: 12px;
+      }
+
+      .wrap {
+        width: min(1080px, calc(100% - 40px));
+        margin: 0 auto;
+      }
+
+      /* ---------- header ---------- */
+
+      .top {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        backdrop-filter: blur(14px);
+        background: rgba(5, 7, 13, 0.78);
+        border-bottom: 1px solid var(--line);
+      }
+
+      .top-inner {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        height: 64px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        font-size: 13px;
+      }
+
+      .brand img {
+        width: 28px;
+        height: 28px;
+        border-radius: 7px;
+      }
+
+      .brand b {
+        color: var(--cyan);
+        font-weight: 700;
+      }
+
+      .top nav {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 22px;
+        font-size: 13.5px;
+        color: var(--muted);
+      }
+
+      .top nav a:hover {
+        color: var(--text);
+      }
+
+      .top .cta {
+        color: #fff;
+      }
+
+      @media (max-width: 720px) {
+        .top nav a:not(.cta) {
+          display: none;
+        }
+      }
+
+      /* ---------- hero ---------- */
+
+      .hero {
+        padding: 72px 0 64px;
+        display: grid;
+        grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+        gap: 48px;
+        align-items: center;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 11.5px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--cyan);
+        border: 1px solid rgba(34, 211, 238, 0.28);
+        background: rgba(34, 211, 238, 0.07);
+        padding: 5px 10px;
+        border-radius: 999px;
+      }
+
+      h1 {
+        margin: 20px 0 0;
+        font-size: clamp(34px, 5.2vw, 56px);
+        line-height: 1.06;
+        letter-spacing: -0.03em;
+        font-weight: 700;
+      }
+
+      h1 em {
+        font-style: normal;
+        background: linear-gradient(100deg, #6ea8ff 0%, var(--cyan) 70%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+
+      .lede {
+        margin: 18px 0 0;
+        max-width: 46ch;
+        font-size: 17px;
+        color: var(--muted);
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 28px;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        height: 44px;
+        padding: 0 20px;
+        border-radius: 11px;
+        font-size: 14px;
+        font-weight: 600;
+        border: 1px solid transparent;
+        transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+      }
+
+      .btn:hover {
+        transform: translateY(-1px);
+      }
+
+      .btn-primary {
+        background: linear-gradient(100deg, #2f7cf6, #1fb6d8);
+        color: #04101f;
+      }
+
+      .btn-secondary {
+        border-color: var(--line-strong);
+        background: rgba(255, 255, 255, 0.03);
+        color: var(--text);
+      }
+
+      .under-actions {
+        margin: 14px 0 0;
+        font-size: 12.5px;
+        color: #7d8ea8;
+        max-width: 44ch;
+      }
+
+      .art {
+        position: relative;
+        display: grid;
+        place-items: center;
+      }
+
+      .art::before {
+        content: "";
+        position: absolute;
+        inset: 6% 8%;
+        background: radial-gradient(circle, rgba(47, 124, 246, 0.35), transparent 66%);
+        filter: blur(26px);
+        z-index: 0;
+      }
+
+      .art img {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        max-width: 440px;
+        border-radius: 26px;
+        box-shadow: 0 30px 90px -40px rgba(47, 124, 246, 0.9);
+      }
+
+      @media (max-width: 860px) {
+        .hero {
+          grid-template-columns: 1fr;
+          padding: 48px 0 40px;
+          gap: 28px;
+        }
+
+        .art {
+          order: -1;
+        }
+
+        .art img {
+          max-width: 240px;
+        }
+      }
+
+      /* ---------- stats ---------- */
+
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1px;
+        background: var(--line);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        overflow: hidden;
+      }
+
+      .stat {
+        background: var(--panel);
+        padding: 20px 22px;
+      }
+
+      .stat b {
+        display: block;
+        font-family: var(--mono);
+        font-size: clamp(24px, 3vw, 30px);
+        letter-spacing: -0.02em;
+        color: #fff;
+        line-height: 1.1;
+      }
+
+      .stat span {
+        display: block;
+        margin-top: 6px;
+        font-size: 12.5px;
+        color: var(--muted);
+      }
+
+      @media (max-width: 860px) {
+        .stats {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+
+      /* ---------- sections ---------- */
+
+      section.block {
+        padding: 84px 0 0;
+      }
+
+      .section-head {
+        max-width: 62ch;
+      }
+
+      .kicker {
+        font-size: 11.5px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #7d8ea8;
+        margin: 0 0 10px;
+      }
+
+      h2 {
+        margin: 0;
+        font-size: clamp(25px, 3.4vw, 34px);
+        letter-spacing: -0.02em;
+        line-height: 1.16;
+      }
+
+      .section-head p {
+        margin: 12px 0 0;
+        color: var(--muted);
+      }
+
+      .steps {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        margin-top: 30px;
+      }
+
+      .step {
+        border: 1px solid var(--line);
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent);
+        border-radius: var(--radius);
+        padding: 22px;
+      }
+
+      .step .n {
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 9px;
+        border: 1px solid rgba(47, 124, 246, 0.4);
+        background: rgba(47, 124, 246, 0.12);
+        color: #8fb8ff;
+        font-family: var(--mono);
+        font-size: 12px;
+      }
+
+      .step h3 {
+        margin: 14px 0 6px;
+        font-size: 15.5px;
+      }
+
+      .step p {
+        margin: 0;
+        font-size: 13.5px;
+        color: var(--muted);
+      }
+
+      @media (max-width: 860px) {
+        .steps {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .split {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 22px;
+        margin-top: 30px;
+        align-items: start;
+      }
+
+      @media (max-width: 900px) {
+        .split {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .panel {
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--panel);
+        overflow: hidden;
+      }
+
+      .panel img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+
+      .panel figcaption {
+        padding: 12px 16px;
+        font-size: 12.5px;
+        color: var(--muted);
+        border-top: 1px solid var(--line);
+      }
+
+      .table-wrap {
+        overflow-x: auto;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--panel);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13.5px;
+        min-width: 560px;
+      }
+
+      caption {
+        text-align: left;
+        padding: 16px 18px 0;
+        color: var(--muted);
+        font-size: 12.5px;
+      }
+
+      th,
+      td {
+        padding: 12px 18px;
+        text-align: right;
+        border-bottom: 1px solid var(--line);
+        white-space: nowrap;
+      }
+
+      th:first-child,
+      td:first-child {
+        text-align: left;
+        white-space: normal;
+      }
+
+      thead th {
+        font-size: 11px;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        color: #7d8ea8;
+        font-weight: 600;
+      }
+
+      tbody tr:last-child td {
+        border-bottom: 0;
+      }
+
+      tr.best td {
+        background: rgba(47, 124, 246, 0.1);
+        color: #fff;
+        font-weight: 600;
+      }
+
+      .num {
+        font-family: var(--mono);
+      }
+
+      .note {
+        margin: 14px 0 0;
+        font-size: 12.5px;
+        color: #7d8ea8;
+      }
+
+      .callout {
+        margin-top: 26px;
+        border: 1px solid rgba(245, 180, 69, 0.28);
+        background: linear-gradient(180deg, rgba(245, 180, 69, 0.1), rgba(245, 180, 69, 0.03));
+        border-radius: var(--radius);
+        padding: 22px 24px;
+      }
+
+      .callout h3 {
+        margin: 0 0 8px;
+        font-size: 15.5px;
+        color: #ffd28a;
+      }
+
+      .callout p {
+        margin: 0;
+        font-size: 13.5px;
+        color: #d7dfec;
+      }
+
+      .two-up {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        margin-top: 26px;
+      }
+
+      .two-up > div {
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 20px 22px;
+        background: var(--panel);
+      }
+
+      .two-up h3 {
+        margin: 0 0 8px;
+        font-size: 14px;
+        letter-spacing: 0.02em;
+      }
+
+      .two-up ul {
+        margin: 0;
+        padding-left: 18px;
+        color: var(--muted);
+        font-size: 13.5px;
+      }
+
+      .two-up li + li {
+        margin-top: 6px;
+      }
+
+      @media (max-width: 760px) {
+        .two-up {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      pre {
+        margin: 18px 0 0;
+        background: #070c16;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 16px 18px;
+        overflow-x: auto;
+        font-family: var(--mono);
+        font-size: 12.5px;
+        color: #cfe0f7;
+        line-height: 1.7;
+      }
+
+      pre .c {
+        color: #6b7c96;
+      }
+
+      .gallery {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+        margin-top: 26px;
+      }
+
+      .gallery figure {
+        margin: 0;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        overflow: hidden;
+        background: var(--panel);
+      }
+
+      .gallery img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+
+      .gallery figcaption {
+        padding: 10px 14px;
+        font-size: 12px;
+        color: var(--muted);
+        border-top: 1px solid var(--line);
+      }
+
+      @media (max-width: 860px) {
+        .gallery {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      footer {
+        margin-top: 88px;
+        border-top: 1px solid var(--line);
+        padding: 28px 0 40px;
+        font-size: 12.5px;
+        color: #7d8ea8;
+      }
+
+      footer .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 24px;
+        align-items: center;
+      }
+
+      footer a:hover {
+        color: var(--text);
+      }
+
+      footer .spacer {
+        margin-left: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="top">
+      <div class="wrap top-inner">
+        <a class="brand" href="./" aria-label="PVC Scout home">
+          <img src="assets/logo-mark.png" alt="" width="28" height="28" />
+          <span>PVC-<b>SCOUT</b></span>
+        </a>
+        <nav aria-label="Sections">
+          <a href="#how">How it works</a>
+          <a href="#results">Results</a>
+          <a href="#limits">Limits</a>
+          <a href="#run">Run it</a>
+          <a class="cta" href="https://codespaces.new/gaelopr/pvc-scout">Open the app →</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <div class="wrap">
+        <section class="hero">
+          <div>
+            <span class="eyebrow">Research prototype · MIT-BIH</span>
+            <h1>Ventricular ectopic burden, <em>measured</em> from one ECG lead.</h1>
+            <p class="lede">
+              One lead in, an auditable PVC burden out — evaluated on 22 patients the model
+              never saw, with the failure cases stated up front.
+            </p>
+            <div class="actions">
+              <a class="btn btn-primary" href="https://codespaces.new/gaelopr/pvc-scout">
+                Open the analyser
+              </a>
+              <a class="btn btn-secondary" href="#results">See the evaluation</a>
+            </div>
+            <p class="under-actions">
+              The analyser opens in GitHub Codespaces: it starts the Python inference service
+              and the web UI for you. Every number on screen is computed live, not staged.
+            </p>
+          </div>
+
+          <div class="art">
+            <img
+              src="assets/logo.png"
+              width="1254"
+              height="1254"
+              alt="PVC Scout logo: an ECG trace inside a magnifying glass over a ring of data pixels"
+            />
+          </div>
+        </section>
+
+        <div class="stats" role="list" aria-label="Headline results">
+          <div class="stat" role="listitem">
+            <b>0.991</b><span>Sensitivity · beat level</span>
+          </div>
+          <div class="stat" role="listitem">
+            <b>1.83 pp</b><span>Burden error vs cardiologists</span>
+          </div>
+          <div class="stat" role="listitem">
+            <b>22</b><span>Held-out patients, scored once</span>
+          </div>
+          <div class="stat" role="listitem">
+            <b>~4 s</b><span>Per 30-minute record, CPU only</span>
+          </div>
+        </div>
+
+        <section class="block" id="how">
+          <div class="section-head">
+            <p class="kicker">How it works</p>
+            <h2>Source, run, read — three steps and one verdict.</h2>
+            <p>
+              A single-lead ECG goes through the same pipeline behind every number below.
+              Nothing is re-implemented in the browser: the web app calls a FastAPI service
+              that imports <code>src/ecgpipe.py</code> and the shipped model.
+            </p>
+          </div>
+
+          <div class="steps">
+            <div class="step">
+              <span class="n">01</span>
+              <h3>Pick a record or drop a file</h3>
+              <p>
+                22 held-out MIT-BIH records, or your own CSV/TXT single lead at any sampling
+                rate from 50 Hz, in mV or µV.
+              </p>
+            </div>
+            <div class="step">
+              <span class="n">02</span>
+              <h3>Filter, detect, classify</h3>
+              <p>
+                Band-pass filter, QRS detection, 20 timing and morphology features per beat,
+                then a gradient-boosted classifier.
+              </p>
+            </div>
+            <div class="step">
+              <span class="n">03</span>
+              <h3>Read the burden, check the beats</h3>
+              <p>
+                A one-sentence verdict, the 10% and 15% review bands, the busiest minute and
+                every flagged beat — listed for review.
+              </p>
+            </div>
+          </div>
+
+          <div class="split">
+            <figure class="panel">
+              <img
+                src="assets/figures/example_strip.png"
+                alt="Example single-lead ECG strip with detected beats and a ventricular ectopic beat marked"
+              />
+              <figcaption>
+                A held-out record: detected beats and the wide, premature complex the model
+                flags as ventricular.
+              </figcaption>
+            </figure>
+            <div class="two-up" style="margin-top: 0; grid-template-columns: 1fr">
+              <div>
+                <h3>What it is</h3>
+                <ul>
+                  <li>A screening estimate of PVC burden from one lead.</li>
+                  <li>An auditable reading: beats, minutes and the failure cases.</li>
+                  <li>A CPU pipeline that runs in seconds, with no network at inference.</li>
+                </ul>
+              </div>
+              <div>
+                <h3>What it is not</h3>
+                <ul>
+                  <li>A diagnosis, or a replacement for a Holter read.</li>
+                  <li>Validated on leads, rhythms or populations beyond MIT-BIH.</li>
+                  <li>Safe on paced rhythms — that is the documented failure.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="block" id="interface">
+          <div class="section-head">
+            <p class="kicker">The interface</p>
+            <h2>A queue, a verdict, and the beats behind it.</h2>
+            <p>
+              Readings you have not closed stay in front of you. Each one opens on a single
+              sentence you can act on, then the evidence: burden over time, the ECG strip and
+              every flagged beat.
+            </p>
+          </div>
+          <div class="gallery">
+            <figure>
+              <img
+                src="assets/screenshots/overview.png"
+                alt="Overview screen with the pending reading queue and headline evaluation metrics"
+              />
+              <figcaption>Overview — the open queue, then the evidence.</figcaption>
+            </figure>
+            <figure>
+              <img
+                src="assets/screenshots/records.png"
+                alt="Reading queue shown as cards with PVC burden bands and open or read status"
+              />
+              <figcaption>Queue — 22 held-out readings, unread first.</figcaption>
+            </figure>
+            <figure>
+              <img
+                src="assets/screenshots/analyser.png"
+                alt="Analyser with the verdict card, burden chart and flagged beats"
+              />
+              <figcaption>Analyser — verdict, bands and flagged beats.</figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <section class="block" id="results">
+          <div class="section-head">
+            <p class="kicker">Evaluation</p>
+            <h2>Scored once on patients it never saw.</h2>
+            <p>
+              Inter-patient split (de Chazal 2004): 17 DS1 records for training, 5 for
+              threshold tuning, 22 DS2 records scored once. Fusion beats excluded; paced
+              records never scored.
+            </p>
+          </div>
+
+          <div class="table-wrap" style="margin-top: 26px">
+            <table>
+              <caption>
+                Held-out DS2 · 49,225 beats · 3,182 ventricular · 22 patients. Burden error
+                in percentage points.
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Model</th>
+                  <th scope="col">Sensitivity</th>
+                  <th scope="col">PPV</th>
+                  <th scope="col">F1</th>
+                  <th scope="col">Burden MAE</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="best">
+                  <td>gbdt_all · 20 features</td>
+                  <td class="num">0.991</td>
+                  <td class="num">0.788</td>
+                  <td class="num">0.878</td>
+                  <td class="num">1.83 pp</td>
+                </tr>
+                <tr>
+                  <td>logreg_all · 20 features</td>
+                  <td class="num">0.981</td>
+                  <td class="num">0.795</td>
+                  <td class="num">0.878</td>
+                  <td class="num">1.45 pp</td>
+                </tr>
+                <tr>
+                  <td>Prematurity rule · RR only</td>
+                  <td class="num">0.895</td>
+                  <td class="num">0.526</td>
+                  <td class="num">0.663</td>
+                  <td class="num">5.06 pp</td>
+                </tr>
+                <tr>
+                  <td>QRS-width rule · clinical criterion</td>
+                  <td class="num">0.546</td>
+                  <td class="num">0.164</td>
+                  <td class="num">0.253</td>
+                  <td class="num">17.22 pp</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note">
+            95% bootstrap intervals over records (2,000 resamples) for gbdt_all: sensitivity
+            0.982–0.996, PPV 0.515–0.917, F1 0.678–0.953, burden MAE 0.70–3.43 pp. The wide
+            PPV interval is the honest result: per-record PPV ranges from 0 to 1.
+          </p>
+
+          <figure class="panel" style="margin-top: 26px">
+            <img
+              src="assets/figures/model_comparison.png"
+              alt="Bar chart comparing sensitivity, positive predictive value and burden error across four models"
+            />
+            <figcaption>
+              Clinical heuristics versus learned models. A single feature — QRS width — is a
+              poor PVC detector here: wide beats are not always ventricular, and ventricular
+              beats are not always wide.
+            </figcaption>
+          </figure>
+        </section>
+
+        <section class="block" id="limits">
+          <div class="section-head">
+            <p class="kicker">Failure analysis</p>
+            <h2>The number is only as good as the rhythm it came from.</h2>
+          </div>
+
+          <div class="callout">
+            <h3>Paced rhythms break the estimate</h3>
+            <p>
+              Record 117 is fully paced. Cardiologists scored 0% PVC burden; the model reports
+              about 15%, because paced complexes look ventricular and it has almost no paced
+              beats in training. Any deployment must detect pacing first and refuse the
+              estimate — this prototype does not. The app says so on the record itself, before
+              the number.
+            </p>
+          </div>
+
+          <div class="two-up">
+            <div>
+              <h3>Known limits</h3>
+              <ul>
+                <li>One lead (MLII) at 360 Hz; other leads and wearables are untested.</li>
+                <li>No atrial arrhythmia context: AF and flutter can distort RR features.</li>
+                <li>22 test patients — small enough that intervals stay wide.</li>
+              </ul>
+            </div>
+            <div>
+              <h3>What the UI does about it</h3>
+              <ul>
+                <li>States the band and the failure before the number.</li>
+                <li>Lists every flagged beat so a clinician checks artefact first.</li>
+                <li>Warns when the threshold leaves the evaluated operating point.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section class="block" id="run">
+          <div class="section-head">
+            <p class="kicker">Run it</p>
+            <h2>One command locally, or open it in the browser.</h2>
+            <p>
+              Docker Compose brings up the FastAPI service and the Next.js UI. The colour of
+              the verdict is computed from the live pipeline, not from a stored table.
+            </p>
+          </div>
+
+          <pre><code><span class="c"># web on :3000, inference API on :8000</span>
+git clone https://github.com/gaelopr/pvc-scout.git
+cd pvc-scout
+docker compose up --build</code></pre>
+
+          <p class="note">
+            Python 3.12 and Node are enough without Docker; the README has the two-process
+            path, the evaluation protocol and the API reference.
+          </p>
+
+          <div class="actions">
+            <a class="btn btn-primary" href="https://codespaces.new/gaelopr/pvc-scout">
+              Open in Codespaces
+            </a>
+            <a class="btn btn-secondary" href="https://github.com/gaelopr/pvc-scout">
+              Read the repository
+            </a>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer>
+      <div class="wrap row">
+        <span>Research prototype — not a medical device. Outputs are estimates for review.</span>
+        <span class="spacer">
+          MIT-BIH Arrhythmia Database (ODC-BY 1.0) · Code MIT · © 2026 Gael
+        </span>
+      </div>
+    </footer>
+  </body>
+</html>

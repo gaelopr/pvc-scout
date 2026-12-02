@@ -150,13 +150,17 @@ pipeline. The honest status is a promising prototype, not a validated product.
 
 ## Logo
 
-`assets/logo.svg` (vector) and `assets/logo.png` (1024 px, for the project thumbnail). A dark
-rounded square holding one short rhythm strip: a narrow normal beat in pale mint, then the PVC
-in red — wider, slurred, taller, and early. The mark states the project's thesis at a glance,
-because the thing the classifier has to notice is the one beat that looks different. The
-palette is the app's own (ink `#0f172a`, mint `#cfe9e3`, PVC red `#d64545`); it stays legible
-at 40 px in the app header and clean at 1024 px in a gallery thumbnail. Original artwork, no
-icon set, no stock art.
+`assets/logo.png` (1254 px master, also the thumbnail and the OG image), with the mark cropped
+to `web/public/logo-mark.png` for the favicon and the app sidebar. A dark square holding a
+magnifying glass whose lens is a single ECG trace: the cobalt ring and the cyan trace carry the
+signal, a field of small pixel squares carries the data side, and the white handle grounds it.
+The wordmark sets `PVC-SCOUT` in a wide geometric face and turns the `O` into a target
+crosshair, with the line *AI for cardiac insight* beneath it. The mark reads as the two halves
+of the project — a heartbeat and a model looking at it — and stays legible at 26 px. Original
+artwork, no icon set, no stock art.
+
+Used across the app (favicon and header) and on the public project site:
+<https://gaelopr.github.io/pvc-scout/>.
 
 ## Demo video
 

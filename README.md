@@ -1,50 +1,65 @@
-<p align="center"><img src="assets/logo.svg" width="120" alt="PVC Scout logo: a narrow heartbeat followed by a wide ventricular ectopic beat in red"></p>
+<p align="center"><img src="docs/assets/logo.png" width="300" alt="PVC Scout — AI for cardiac insight: an ECG trace inside a magnifying glass"></p>
 
-# PVC Scout — estimating ventricular ectopic burden from one ECG lead
+<h1 align="center">PVC Scout</h1>
 
-**AI for Medicine: A Global Student Hackathon on the Future of Care**
+<p align="center"><strong>Ventricular ectopic burden, measured from one ECG lead.</strong><br>
+A screening estimate of PVC burden with the held-out evaluation attached to every number.</p>
 
-**▶ [Open PVC Scout in your browser](https://codespaces.new/gaelopr/pvc-scout)** — one link, no install. It opens GitHub Codespaces, starts the inference API and the web app, and the forwarded port 3000 opens the running app.
+<p align="center">
+  <a href="https://gaelopr.github.io/pvc-scout/"><strong>Open the project site →</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://codespaces.new/gaelopr/pvc-scout">Open the analyser</a>
+  &nbsp;·&nbsp;
+  <a href="#evaluation">Evaluation</a>
+  &nbsp;·&nbsp;
+  <a href="#limitations">Limits</a>
+</p>
 
+<p align="center"><em>Research prototype — estimates for review, not a diagnosis.</em></p>
 
-A pipeline that finds ventricular ectopic beats (PVCs) in a single-lead ECG and reports
-PVC burden — the percentage of beats that are ventricular — in the unit cardiologists
-actually use. It is evaluated on 22 patients the model never saw, against two clinical
-rules and two simpler models, with bootstrap confidence intervals and a documented
-failure analysis.
+One ECG lead in, an auditable PVC burden out. The pipeline finds ventricular ectopic
+beats, reports the percentage of beats that are ventricular, and lists the beats and
+minutes behind that number. It is scored on 22 patients the model never saw, against two
+clinical rules and two simpler models.
+
+| Held-out DS2, 22 unseen patients | Sensitivity | PPV | F1 | Burden MAE |
+|---|---|---|---|---|
+| **gbdt_all** (20 features) | **0.991** | 0.788 | **0.878** | 1.83 pp |
+| logreg_all (20 features) | 0.981 | 0.795 | 0.878 | **1.45 pp** |
 
 ![Example held-out record](reports/figures/example_strip.png)
 
-**Screenshots from the running app** — every number is computed live by the Python service, not
-staged. An 84 s silent screen recording of the same flow is published as a GitHub release asset:
-[`pvc-scout-demo.mp4`](https://github.com/gaelopr/pvc-scout/releases/download/demo-v1/pvc-scout-demo.mp4)
-(release [`demo-v1`](https://github.com/gaelopr/pvc-scout/releases/tag/demo-v1)). The
-screens below show those screens and that live output.
+## How it fits together
 
-<table>
-  <tr>
-    <td width="50%" valign="top"><img src="assets/screenshots/overview.png" alt="Overview" width="100%"><br><strong>Overview</strong> — headline metrics, quick run, recent analyses</td>
-    <td width="50%" valign="top"><img src="assets/screenshots/analyser.png" alt="Analyser" width="100%"><br><strong>Analyser</strong> — record 200: 31.9% predicted vs 31.7% reference burden</td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top"><img src="assets/screenshots/records.png" alt="Records" width="100%"><br><strong>Records</strong> — the 22 held-out patients</td>
-    <td width="50%" valign="top"><img src="assets/screenshots/cohort.png" alt="Cohort" width="100%"><br><strong>Cohort</strong> — every record re-scored at any threshold</td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top"><img src="assets/screenshots/evaluation.png" alt="Evaluation" width="100%"><br><strong>Evaluation</strong> — held-out metrics and model comparison</td>
-    <td width="50%" valign="top"><img src="assets/screenshots/method.png" alt="Method & limits" width="100%"><br><strong>Method & limits</strong> — pipeline, harms, what breaks</td>
-  </tr>
-</table>
+```
+ECG file (CSV/TXT)  ·  MIT-BIH record
+          │
+          ▼
+  FastAPI :8000  ──►  src/ecgpipe.py  ──►  artifacts/model.joblib
+          │            filter · QRS detect · 20 features · classify
+          ▼
+  Next.js :3000  ──►  verdict · burden · flagged beats · Markdown report
+```
 
-Captured at 1440×900 from the local stack (Next.js + FastAPI) with Playwright; the screenshots
-are in [`assets/screenshots/`](assets/screenshots).
+Nothing is re-implemented in JavaScript: the interface calls the same Python code and
+weights the evaluation was run on, so the screen cannot drift from the reported numbers.
+
+| Overview | Reading queue |
+|---|---|
+| ![Overview with the pending reading queue](assets/screenshots/overview.png) | ![Records as a visual reading queue](assets/screenshots/records.png) |
+
+Captured from the running stack (Next.js + FastAPI), not staged.
 
 ---
 
 ## Try it
 
-**[Open it in the browser →](https://codespaces.new/gaelopr/pvc-scout)** The container starts the API on
-`:8000` and the UI on `:3000` for you. Or run it locally in under a minute:
+**[Project site → gaelopr.github.io/pvc-scout](https://gaelopr.github.io/pvc-scout/)** — the
+public entry point: what it does, the evaluation, the limits, and the button that opens the
+live analyser.
+
+**[Open the analyser →](https://codespaces.new/gaelopr/pvc-scout)** The container starts the
+API on `:8000` and the UI on `:3000` and opens the forwarded port. Or run it locally:
 
 ```bash
 git clone https://github.com/gaelopr/pvc-scout.git
@@ -52,8 +67,8 @@ cd pvc-scout
 docker compose up --build   # web on :3000, inference API on :8000
 ```
 
-All numbers come from the evaluated pipeline (`reports/metrics.json`); the web app
-re-runs that same pipeline, it does not re-implement it.
+All numbers come from the evaluated pipeline (`reports/metrics.json`); the web app re-runs
+that same pipeline, it does not replay stored results.
 
 ---
 
@@ -291,8 +306,10 @@ src/app.py            Streamlit demo: held-out records + uploaded CSV, live infe
 src/predict.py        CLI scorer for one record or one CSV file
 api/                  FastAPI service behind the web app (no model code of its own)
 web/                  Next.js + TypeScript + Tailwind interface, Supabase history
-assets/               logo.svg (vector), logo.png (1024 px, thumbnail), screenshots/ (the app, live)
+docs/                 public project site published on GitHub Pages (static, no build)
+assets/               logo (vector + PNG) and dated app screenshots
 reports/              metrics.json, per-record CSVs, figures (regenerated by train_eval)
+.github/workflows/    CI (pytest + build) and the Pages deployment
 ```
 
 ## Attribution
