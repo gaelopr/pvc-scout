@@ -2,15 +2,18 @@
 
 Cue times were read off the rendered video, not guessed: title card to ~0:03, record 200 from 0:04 to
 0:40, the switch to record 117 at ~0:41, the Evaluation tab at ~0:53, Method & limitations at ~1:20,
-picture ends at 1:24.
+picture ends at 1:24. The recording was generated from the running app (Next.js on :3000 + FastAPI
+on :8000) with Playwright at 1280×720 and re-encoded to H.264/AAC.
 
 The read is **195 words**, about 81 seconds of speech inside 84 seconds of picture — the pauses are
 the point, so don't fill them.
 
-**How to record.** The 84 s picture is not committed to this repository (binary media stays out of
-git); keep it next to this script while recording. Play it at 1× in one window with its audio muted,
-and say each line as its cue arrives. One take; if you slip, restart that section rather than patching a word. Leave half a
-second of silence at the top so the tracks can be aligned. Then:
+**The picture.** The 84 s silent recording is published as a GitHub release asset:
+[`pvc-scout-demo.mp4`](https://github.com/gaelopr/pvc-scout/releases/download/demo-v1/pvc-scout-demo.mp4)
+(release [`demo-v1`](https://github.com/gaelopr/pvc-scout/releases/tag/demo-v1)). A local copy lives
+at `demo/pvc-scout-demo.mp4` (gitignored). Play it at 1× in one window with its audio muted, and say
+each line as its cue arrives. One take; if you slip, restart that section rather than patching a word.
+Leave half a second of silence at the top so the tracks can be aligned. Then:
 
 ```bash
 ffmpeg -i demo/pvc-scout-demo.mp4 -i voice.wav -c:v copy -c:a aac -b:a 160k -shortest demo/pvc-scout-demo-voiced.mp4

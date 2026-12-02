@@ -13,9 +13,11 @@ failure analysis.
 ![Example held-out record](reports/figures/example_strip.png)
 
 **Screenshots from the running app** — every number is computed live by the Python service, not
-staged. The 84 s demo recording was made the same way but is not stored in this repository; the
-screens below show those screens and that live output. The narration script cued to its timeline is
-in [`demo/voiceover-script.md`](demo/voiceover-script.md).
+staged. An 84 s silent screen recording of the same flow is published as a GitHub release asset:
+[`pvc-scout-demo.mp4`](https://github.com/gaelopr/pvc-scout/releases/download/demo-v1/pvc-scout-demo.mp4)
+(release [`demo-v1`](https://github.com/gaelopr/pvc-scout/releases/tag/demo-v1)); the narration
+script cued to its timeline is in [`demo/voiceover-script.md`](demo/voiceover-script.md). The
+screens below show those screens and that live output.
 
 <table>
   <tr>

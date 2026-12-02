@@ -158,6 +158,17 @@ palette is the app's own (ink `#0f172a`, mint `#cfe9e3`, PVC red `#d64545`); it 
 at 40 px in the app header and clean at 1024 px in a gallery thumbnail. Original artwork, no
 icon set, no stock art.
 
+## Demo video
+
+An 84 s silent screen recording of the running app (overview → held-out record 200 → the paced-rhythm
+failure case, record 117 → Evaluation → Method & limitations), with the narration script in
+`demo/voiceover-script.md`:
+
+- Video: https://github.com/gaelopr/pvc-scout/releases/download/demo-v1/pvc-scout-demo.mp4
+- Release page: https://github.com/gaelopr/pvc-scout/releases/tag/demo-v1
+
+Screenshots of the same screens are in `assets/screenshots/` and shown in the README.
+
 ## Running it
 
 ```bash
