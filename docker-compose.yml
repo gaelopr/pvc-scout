@@ -1,0 +1,28 @@
+# Run the full stack locally with one command:
+#   docker compose up --build
+# Then open http://localhost:3000
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      PY_API_URL: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy

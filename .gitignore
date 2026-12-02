@@ -1,9 +1,10 @@
-# Dataset (re-download with src/download_data.py, ~73 MB)
-data/
+# Dataset: tracked with Git LFS (see .gitattributes) so clones run out of the box.
+# To skip the download, remove the LFS tracking and re-add `data/` here.
+# data/
 
-# Derived artefacts (rebuilt by src/run_pipeline.py and src/train_eval.py)
-artifacts/*.npz
-artifacts/*.joblib
+# Derived artefacts: tracked with Git LFS (see .gitattributes).
+# artifacts/*.npz
+# artifacts/*.joblib
 
 __pycache__/
 *.pyc

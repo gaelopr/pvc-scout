@@ -4,6 +4,11 @@
 
 **AI for Medicine: A Global Student Hackathon on the Future of Care**
 
+[![CI](https://github.com/gaelopr/pvc-scout/actions/workflows/ci.yml/badge.svg)](https://github.com/gaelopr/pvc-scout/actions/workflows/ci.yml)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/gaelopr/pvc-scout)
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/gaelopr/pvc-scout)
+
+
 A pipeline that finds ventricular ectopic beats (PVCs) in a single-lead ECG and reports
 PVC burden — the percentage of beats that are ventricular — in the unit cardiologists
 actually use. It is evaluated on 22 patients the model never saw, against two clinical
@@ -36,6 +41,41 @@ screens below show those screens and that live output.
 
 Captured at 1440×900 from the local stack (Next.js + FastAPI) with Playwright; the screenshots
 are in [`assets/screenshots/`](assets/screenshots).
+
+---
+
+## Try it
+
+**Live demo:** deploy the backend to Render and the frontend to Vercel in two clicks
+(see [Deploy](#deploy)). Until then, run it locally in under a minute:
+
+```bash
+git clone https://github.com/gaelopr/pvc-scout.git
+cd pvc-scout
+docker compose up --build   # web on :3000, inference API on :8000
+```
+
+Or open the repo in **GitHub Codespaces** (badge above) and run:
+
+```bash
+python -m uvicorn api.main:app --host 127.0.0.1 --port 8000   # terminal 1
+cd web && npm run dev                                          # terminal 2
+```
+
+All numbers come from the evaluated pipeline (`reports/metrics.json`); the web app
+re-runs that same pipeline, it does not re-implement it.
+
+### Deploy
+
+1. **Backend (Render, free tier):** click "Deploy to Render" above, or create a
+   Web Service from `render.yaml`. It builds the Dockerfile and serves the API.
+2. **Frontend (Vercel):** import the repo, set the root directory to `web/`, and add
+   the environment variable `PY_API_URL` pointing at your Render URL (e.g.
+   `https://pvc-scout-api.onrender.com`).
+3. Update `PVC_WEB_ORIGINS` on Render to your Vercel URL so CORS allows it.
+
+Supabase is optional: leave `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` blank to run
+without history.
 
 ---
 

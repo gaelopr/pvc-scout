@@ -1,0 +1,16 @@
+# Render Blueprint: deploys the FastAPI inference service.
+# In the Render dashboard: New -> Blueprint -> select this repo.
+# Then set PVC_WEB_ORIGINS to your Vercel frontend URL.
+services:
+  - type: web
+    name: pvc-scout-api
+    env: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: PVC_LOG_LEVEL
+        value: INFO
+      - key: PVC_WEB_ORIGINS
+        value: http://localhost:3000
