@@ -8,6 +8,7 @@ import { EcgStrip } from "../analyse/ecg-strip";
 import { FlaggedTable } from "../analyse/flagged-table";
 import { VerdictCard } from "../analyse/verdict-card";
 import { useAnalysis, STRIP_SPAN_S } from "../app/analysis-provider";
+import { useToast } from "../ui/toast";
 import {
   AlertIcon,
   ArrowRightIcon,
@@ -112,6 +113,8 @@ export function AnalyserView() {
     error,
     dismissError,
     historySaved,
+    reviewed,
+    markReviewed,
     runRecord,
     runUpload,
     runFromQuery,
@@ -126,6 +129,17 @@ export function AnalyserView() {
 
   const booted = useRef(false);
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  const { toast } = useToast();
+  const isReviewed = analysis?.record ? reviewed.includes(analysis.record) : false;
+
+  const closeReading = () => {
+    if (!analysis?.record) return;
+    markReviewed(analysis.record);
+    toast(`Record ${analysis.record} marked as read`, {
+      description: "It leaves the reading queue. Exporting the report closes it too.",
+      tone: "success",
+    });
+  };
 
   useEffect(() => {
     // Wait for the provider to restore the last record and threshold, otherwise the
@@ -188,6 +202,7 @@ export function AnalyserView() {
       `pvc_scout_${analysis.record ?? "upload"}_${analysis.threshold.toFixed(4)}.md`,
       analysisMarkdown(analysis),
     );
+    if (analysis.record) markReviewed(analysis.record);
     awardTask("export-report");
   };
 
@@ -555,89 +570,26 @@ export function AnalyserView() {
                 </div>
                 <span className="text-[11.5px] text-muted">
                   threshold <span className="tnum font-mono">{analysis.threshold.toFixed(4)}</span>
+                  {" · "}
+                  {analysis.record ? (
+                    isReviewed ? (
+                      <span className="inline-flex items-center gap-1 font-medium text-accent">
+                        <CheckCircleIcon size={12} /> closed
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={closeReading}
+                        className="font-medium text-accent hover:underline"
+                      >
+                        Close reading
+                      </button>
+                    )
+                  ) : null}
                 </span>
               </div>
 
               <VerdictCard />
-
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                {[0, 1, 2, 3].map((index) => (
-                  <Skeleton key={index} className="h-[92px] rounded-xl" />
-                ))}
-              </div>
-              <Card>
-                <div className="space-y-3 p-5">
-                  <Skeleton className="h-3 w-40" />
-                  <Skeleton className="h-[190px] w-full" />
-                </div>
-              </Card>
-              <Card>
-                <div className="space-y-2 p-5">
-                  <Skeleton className="h-3 w-32" />
-                  <Skeleton className="h-[160px] w-full" />
-                </div>
-              </Card>
-            </div>
-          ) : null}
-
-          {!analysis && !running ? (
-            <Card>
-              <div className="flex flex-col items-center px-6 py-16 text-center">
-                <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-canvas text-muted">
-                  <WaveIcon size={20} />
-                </span>
-                <p className="text-[14px] font-semibold text-ink">Nothing analysed yet</p>
-                <p className="mt-1 max-w-sm text-[12.5px] leading-relaxed text-muted">
-                  Pick a held-out record and press Analyse, or upload a single-lead ECG. Results —
-                  burden over time, the strip, and every flagged beat — appear here.
-                </p>
-                <Button
-                  className="mt-4"
-                  variant="primary"
-                  loading={running}
-                  onClick={() => void onRun()}
-                  disabled={!canRun}
-                >
-                  Run record {record}
-                </Button>
-              </div>
-            </Card>
-          ) : null}
-
-          {analysis ? (
-            <div className="animate-rise space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-[15px] font-semibold text-ink">{analysis.label}</h2>
-                  <Badge tone="accent">{analysis.lead}</Badge>
-                  <Badge>{clock(analysis.durationS)}</Badge>
-                  <Badge>{analysis.fs} Hz</Badge>
-                  {historySaved ? (
-                    <span className="inline-flex items-center gap-1 text-[11.5px] text-muted">
-                      <CheckCircleIcon size={13} className="text-accent" /> saved to history
-                    </span>
-                  ) : null}
-                </div>
-                <span className="text-[11.5px] text-muted">
-                  threshold <span className="tnum font-mono">{analysis.threshold.toFixed(4)}</span>
-                </span>
-              </div>
-
-              {analysis.burdenPredPct !== null && analysis.burdenPredPct >= 10 ? (
-                <div className="flex items-start gap-2.5 rounded-xl border border-amber/25 bg-amber-soft/60 px-4 py-3">
-                  <AlertIcon size={15} className="mt-0.5 shrink-0 text-amber" />
-                  <p className="text-[12px] leading-relaxed text-ink-2">
-                    <strong className="font-semibold text-ink">
-                      High predicted burden — {analysis.burdenPredPct.toFixed(1)}%.
-                    </strong>{" "}
-                    A PVC burden above 10% is a common trigger for cardiology review. Check the
-                    flagged beats below before relying on the estimate
-                    {analysis.record === "117"
-                      ? " — and note this record is paced, the documented failure mode."
-                      : "."}
-                  </p>
-                </div>
-              ) : null}
 
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <Stat

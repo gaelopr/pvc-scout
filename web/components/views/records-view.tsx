@@ -1,69 +1,84 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useAnalysis } from "../app/analysis-provider";
-import { ArrowRightIcon, ChevronDownIcon, SearchIcon } from "../ui/icons";
+import {
+  ArrowRightIcon,
+  CheckCircleIcon,
+  ListIcon,
+  RefreshIcon,
+  SearchIcon,
+  UploadIcon,
+} from "../ui/icons";
 import { PageHeader } from "../ui/page-header";
-import { Badge, Button, Card, EmptyState, Input, Skeleton, StatusDot } from "../ui/primitives";
-import { num, pct, signed } from "@/lib/format";
-import { burdenZone } from "@/lib/scout";
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  Input,
+  Skeleton,
+  StatusDot,
+} from "../ui/primitives";
+import { pct } from "@/lib/format";
+import { burdenZone, type ZoneKey } from "@/lib/scout";
 import type { RecordRow } from "@/lib/types";
 
-type SortKey = "record" | "burdenRefPct" | "burdenPredPct" | "burdenErrPp" | "pvcRef";
+type FilterKey = "all" | "unread" | "zero" | "high";
+
+const ZONE_TONE: Record<ZoneKey, "neutral" | "accent" | "warn" | "danger"> = {
+  none: "neutral",
+  low: "accent",
+  borderline: "warn",
+  high: "danger",
+};
 
 export function RecordsView() {
   const router = useRouter();
-  const { recordIndex, loadingIndex, metrics, runRecord } = useAnalysis();
+  const {
+    recordIndex,
+    loadingIndex,
+    metrics,
+    runRecord,
+    reviewed,
+    resetReviewed,
+  } = useAnalysis();
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<"all" | "zero" | "low" | "high">("all");
-  const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({
-    key: "record",
-    dir: "asc",
-  });
+  const [filter, setFilter] = useState<FilterKey>("all");
   const [starting, setStarting] = useState<string | null>(null);
 
-  const rows = useMemo(() => {
-    const all = recordIndex?.rows ?? [];
+  const rows = recordIndex?.rows ?? [];
+  const pending = rows.filter((row) => !reviewed.includes(row.record));
+  const next =
+    [...pending].sort((a, b) => Number(a.record) - Number(b.record))[0] ?? null;
+  const progress = rows.length > 0 ? Math.round(((rows.length - pending.length) / rows.length) * 100) : 0;
+
+  const counts = useMemo(
+    () => ({
+      all: rows.length,
+      unread: pending.length,
+      zero: rows.filter((row) => row.burdenRefPct <= 0.05).length,
+      high: rows.filter((row) => row.burdenPredPct >= 5).length,
+    }),
+    [rows, pending.length],
+  );
+
+  const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    const filtered = all.filter((row) => {
+    const filtered = rows.filter((row) => {
+      if (filter === "unread" && reviewed.includes(row.record)) return false;
       if (filter === "zero" && row.burdenRefPct > 0.05) return false;
-      if (filter === "low" && !(row.burdenPredPct > 0 && row.burdenPredPct < 5)) return false;
       if (filter === "high" && row.burdenPredPct < 5) return false;
       return !needle || row.record.includes(needle);
     });
     return [...filtered].sort((a, b) => {
-      if (sort.key === "record") {
-        const diff = Number(a.record) - Number(b.record);
-        return sort.dir === "asc" ? diff : -diff;
-      }
-      const diff = a[sort.key] - b[sort.key];
-      return sort.dir === "asc" ? diff : -diff;
+      const readDiff =
+        Number(reviewed.includes(a.record)) - Number(reviewed.includes(b.record));
+      return readDiff !== 0 ? readDiff : Number(a.record) - Number(b.record);
     });
-  }, [filter, query, recordIndex?.rows, sort]);
-
-  const totals = useMemo(() => {
-    const all = recordIndex?.rows ?? [];
-    if (all.length === 0) return null;
-    const withPvc = all.filter((row) => row.pvcRef > 0);
-    const errors = all.map((row) => Math.abs(row.burdenErrPp)).sort((a, b) => a - b);
-    return {
-      count: all.length,
-      withPvc: withPvc.length,
-      medianError: errors[Math.floor(errors.length / 2)],
-      worst: all.slice().sort((a, b) => Math.abs(b.burdenErrPp) - Math.abs(a.burdenErrPp))[0],
-    };
-  }, [recordIndex?.rows]);
-
-  const counts = useMemo(() => {
-    const all = recordIndex?.rows ?? [];
-    return {
-      all: all.length,
-      zero: all.filter((row) => row.burdenRefPct <= 0.05).length,
-      low: all.filter((row) => row.burdenPredPct > 0 && row.burdenPredPct < 5).length,
-      high: all.filter((row) => row.burdenPredPct >= 5).length,
-    };
-  }, [recordIndex?.rows]);
+  }, [filter, query, reviewed, rows]);
 
   const analyse = async (row: RecordRow) => {
     setStarting(row.record);
@@ -72,107 +87,141 @@ export function RecordsView() {
     setStarting(null);
   };
 
-  const toggleSort = (key: SortKey) =>
-    setSort((previous) =>
-      previous.key === key
-        ? { key, dir: previous.dir === "asc" ? "desc" : "asc" }
-        : { key, dir: key === "record" ? "asc" : "desc" },
-    );
-
-  const sortableHeader = (label: string, key: SortKey, align: "left" | "right" = "right") => (
-    <th className={`px-3 py-2 font-medium ${align === "left" ? "text-left" : "text-right"}`}>
-      <button
-        type="button"
-        onClick={() => toggleSort(key)}
-        className={`inline-flex items-center gap-1 hover:text-ink ${align === "right" ? "flex-row-reverse" : ""}`}
-      >
-        {label}
-        <ChevronDownIcon
-          size={12}
-          className={`${sort.key === key ? "text-ink" : "text-faint"} ${
-            sort.key === key && sort.dir === "asc" ? "rotate-180" : ""
-          }`}
-        />
-      </button>
-    </th>
-  );
-
   return (
     <>
       <PageHeader
-        eyebrow="Records"
-        title="The 22 held-out patients"
-        description="Every record the model was scored on. Sort, filter and open any record to inspect its beats — the same pipeline, not a replay of stored numbers."
+        eyebrow="Reading queue"
+        title="22 held-out readings"
+        description="A short queue, not a spreadsheet. Open a record, read the verdict, then close it — reviewed readings leave the queue."
         meta={
-          totals ? (
-            <>
-              <Badge tone="accent">
-                <StatusDot /> {totals.count} records
-              </Badge>
-              <Badge>{totals.withPvc} with PVCs</Badge>
-              <Badge>median |error| {totals.medianError.toFixed(1)} pp</Badge>
-              {metrics ? <Badge>threshold {metrics.threshold.toFixed(4)}</Badge> : null}
-            </>
-          ) : null
+          <>
+            <Badge tone="accent">
+              <StatusDot /> {rows.length || "22"} records
+            </Badge>
+            <Badge tone={pending.length > 0 ? "warn" : "accent"}>
+              {pending.length} to read
+            </Badge>
+            {metrics ? <Badge>{metrics.records.length} evaluated</Badge> : null}
+          </>
+        }
+        actions={
+          <Link href="/analyse?mode=upload">
+            <Button variant="secondary" size="sm" icon={<UploadIcon size={14} />}>
+              Upload an ECG
+            </Button>
+          </Link>
         }
       />
 
-      <Card>
-        <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
-          <div className="relative min-w-[180px] flex-1">
-            <SearchIcon size={14} className="absolute top-1/2 left-2.5 -translate-y-1/2 text-faint" />
-            <Input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search record id"
-              aria-label="Search record id"
-              className="h-8 pl-8 text-[12.5px]"
-            />
-          </div>
-          <div className="flex flex-wrap items-center gap-1">
-            {(
-              [
-                { key: "all", label: "All", count: counts.all },
-                { key: "zero", label: "No PVCs", count: counts.zero },
-                { key: "low", label: "Under 5%", count: counts.low },
-                { key: "high", label: "5% and up", count: counts.high },
-              ] as const
-            ).map((chip) => {
-              const active = filter === chip.key;
-              return (
-                <button
-                  key={chip.key}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setFilter(chip.key)}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-medium transition ${
-                    active
-                      ? "border-accent bg-accent-soft text-accent"
-                      : "border-line bg-surface text-muted hover:text-ink"
-                  }`}
+      {loadingIndex ? (
+        <Skeleton className="mb-4 h-[92px] w-full rounded-[14px]" />
+      ) : rows.length > 0 ? (
+        <Card className="mb-4 overflow-hidden border-accent/20 bg-accent-soft/30">
+          <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-accent/25 bg-surface text-accent">
+              {pending.length > 0 ? <ListIcon size={18} /> : <CheckCircleIcon size={18} />}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[13.5px] font-semibold text-ink">
+                {pending.length > 0
+                  ? `${pending.length} ${pending.length === 1 ? "reading" : "readings"} still open`
+                  : "Queue clear — every reading is closed"}
+              </p>
+              <p className="mt-0.5 text-[12px] leading-relaxed text-muted">
+                {pending.length > 0 && next
+                  ? `Next up: record ${next.record}. Read it, then close the reading or export the report.`
+                  : "Reviewed readings stay below so you can reopen any of them."}
+              </p>
+              <div className="mt-2.5 flex items-center gap-2">
+                <div
+                  className="h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-canvas"
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={rows.length}
+                  aria-valuenow={rows.length - pending.length}
+                  aria-label="Readings reviewed"
                 >
-                  {chip.label}
-                  <span
-                    className={`tnum font-mono text-[10.5px] ${active ? "text-accent" : "text-faint"}`}
-                  >
-                    {chip.count}
-                  </span>
-                </button>
-              );
-            })}
+                  <div
+                    className="h-full rounded-full bg-accent transition-[width] duration-500"
+                    style={{ width: `${progress}%` }}
+                  />
+                </div>
+                <span className="tnum shrink-0 font-mono text-[11px] text-muted">
+                  {rows.length - pending.length}/{rows.length} read
+                </span>
+              </div>
+            </div>
+            {next ? (
+              <Button
+                variant="primary"
+                size="sm"
+                loading={starting === next.record}
+                onClick={() => void analyse(next)}
+                iconRight={<ArrowRightIcon size={14} />}
+              >
+                Read record {next.record}
+              </Button>
+            ) : null}
           </div>
-        </div>
+        </Card>
+      ) : null}
 
-        {loadingIndex ? (
-          <div className="space-y-2 p-5">
-            {[0, 1, 2, 3, 4].map((index) => (
-              <Skeleton key={index} className="h-9 w-full" />
-            ))}
-          </div>
-        ) : rows.length === 0 ? (
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <div className="relative min-w-[180px] flex-1">
+          <SearchIcon size={14} className="absolute top-1/2 left-2.5 -translate-y-1/2 text-faint" />
+          <Input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search record id"
+            aria-label="Search record id"
+            className="h-8 pl-8 text-[12.5px]"
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-1">
+          {(
+            [
+              { key: "all", label: "All", count: counts.all },
+              { key: "unread", label: "To read", count: counts.unread },
+              { key: "zero", label: "No PVCs", count: counts.zero },
+              { key: "high", label: "5% and up", count: counts.high },
+            ] as const
+          ).map((chip) => {
+            const active = filter === chip.key;
+            return (
+              <button
+                key={chip.key}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setFilter(chip.key)}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-medium transition ${
+                  active
+                    ? "border-accent bg-accent-soft text-accent"
+                    : "border-line bg-surface text-muted hover:text-ink"
+                }`}
+              >
+                {chip.label}
+                <span
+                  className={`tnum font-mono text-[10.5px] ${active ? "text-accent" : "text-faint"}`}
+                >
+                  {chip.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {loadingIndex ? (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {[0, 1, 2, 3, 4, 5].map((index) => (
+            <Skeleton key={index} className="h-[190px] rounded-[14px]" />
+          ))}
+        </div>
+      ) : visible.length === 0 ? (
+        <Card>
           <EmptyState
             title="No record matches"
-            body="Try another record id, or clear the filter to see all 22 held-out records."
+            body="Try another record id, or clear the filter to see the whole queue."
             action={
               <Button
                 size="sm"
@@ -186,105 +235,98 @@ export function RecordsView() {
               </Button>
             }
           />
-        ) : (
-          <div className="scroll-thin overflow-x-auto">
-            <table className="w-full min-w-[760px] border-collapse text-left text-[12.5px]">
-              <thead className="bg-canvas text-[10.5px] tracking-[0.06em] text-muted uppercase">
-                <tr>
-                  {sortableHeader("Record", "record", "left")}
-                  <th className="px-3 py-2 text-right font-medium">Beats</th>
-                  <th className="px-3 py-2 text-right font-medium">Reference PVCs</th>
-                  <th className="px-3 py-2 text-right font-medium">Flagged</th>
-                  {sortableHeader("Ref burden", "burdenRefPct")}
-                  {sortableHeader("Predicted", "burdenPredPct")}
-                  {sortableHeader("Error", "burdenErrPp")}
-                  <th className="px-3 py-2 text-right font-medium">Sensitivity</th>
-                  <th className="px-4 py-2" />
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => {
-                  const largeError = Math.abs(row.burdenErrPp) >= 2;
-                  const zone = burdenZone(row.burdenPredPct);
-                  return (
-                    <tr
-                      key={row.record}
-                      onClick={() => void analyse(row)}
-                      className="group cursor-pointer border-t border-line/70 transition hover:bg-raised"
+        </Card>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {visible.map((row) => {
+            const zone = burdenZone(row.burdenPredPct);
+            const read = reviewed.includes(row.record);
+            const barWidth = Math.min((row.burdenPredPct / 30) * 100, 100);
+            return (
+              <button
+                key={row.record}
+                type="button"
+                onClick={() => void analyse(row)}
+                className={`group flex h-full flex-col rounded-[14px] border p-4 text-left transition ${
+                  read
+                    ? "border-line bg-raised/60 hover:border-line-strong"
+                    : "border-line bg-surface hover:border-accent/40 hover:shadow-[0_8px_24px_-18px_rgba(11,18,32,0.5)]"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-[14px] font-semibold text-ink">
+                    Record {row.record}
+                  </span>
+                  {read ? (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-accent">
+                      <CheckCircleIcon size={12} /> read
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted">
+                      <StatusDot tone="warn" /> open
+                    </span>
+                  )}
+                </div>
+
+                <div className="mt-3 flex items-end justify-between gap-2">
+                  <div>
+                    <p
+                      className="tnum font-mono text-[30px] leading-none font-semibold"
+                      style={{ color: zone.color }}
                     >
-                      <td className="px-3 py-2">
-                        <span className="inline-flex items-center gap-2">
-                          <span className="font-mono text-[12px] font-semibold text-ink">
-                            {row.record}
-                          </span>
-                          {row.record === "117" ? (
-                            <Badge tone="warn">paced</Badge>
-                          ) : row.record === "200" ? (
-                            <Badge tone="accent">bigeminy</Badge>
-                          ) : null}
-                        </span>
-                      </td>
-                      <td className="tnum px-3 py-2 text-right text-ink-2">
-                        {row.nBeats.toLocaleString()}
-                      </td>
-                      <td className="tnum px-3 py-2 text-right text-ink-2">{row.pvcRef}</td>
-                      <td className="tnum px-3 py-2 text-right text-ink-2">{row.pvcPred}</td>
-                      <td className="tnum px-3 py-2 text-right">{pct(row.burdenRefPct)}</td>
-                      <td className="tnum px-3 py-2 text-right font-semibold text-accent">
-                        <span className="inline-flex flex-col items-end gap-1">
-                          {pct(row.burdenPredPct)}
-                          <span className="h-1 w-14 overflow-hidden rounded-full bg-canvas">
-                            <span
-                              className="block h-full rounded-full"
-                              style={{
-                                width: `${Math.min((row.burdenPredPct / 30) * 100, 100)}%`,
-                                backgroundColor: zone.color,
-                              }}
-                            />
-                          </span>
-                        </span>
-                      </td>
-                      <td
-                        className={`tnum px-3 py-2 text-right ${largeError ? "font-medium text-pvc" : "text-ink-2"}`}
-                      >
-                        {signed(row.burdenErrPp)}
-                      </td>
-                      <td className="tnum px-3 py-2 text-right text-ink-2">
-                        {num(row.sensitivity, 2)}
-                      </td>
-                      <td className="px-4 py-2 text-right">
-                        <span className="inline-flex items-center gap-1 text-[11.5px] font-medium text-accent opacity-0 transition group-hover:opacity-100">
-                          {starting === row.record ? "opening…" : "Analyse"}
-                          <ArrowRightIcon size={12} />
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
+                      {pct(row.burdenPredPct)}
+                    </p>
+                    <p className="mt-1 text-[11px] text-muted">predicted PVC burden</p>
+                  </div>
+                  <Badge tone={ZONE_TONE[zone.key]}>{zone.label}</Badge>
+                </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-2.5 text-[11.5px] text-muted">
-          <p>
-            Showing {rows.length} of {recordIndex?.rows.length ?? 0} records · click a row to run
-            the pipeline on it.
-          </p>
-          {totals?.worst ? (
-            <p>
-              Largest burden error: record {totals.worst.record} ({signed(totals.worst.burdenErrPp)}{" "}
-              pp)
-            </p>
-          ) : null}
+                <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-canvas">
+                  <span
+                    className="block h-full rounded-full"
+                    style={{ width: `${barWidth}%`, backgroundColor: zone.color }}
+                  />
+                </div>
+
+                <p className="mt-2 text-[11px] text-muted">
+                  reference {pct(row.burdenRefPct)} · {row.pvcRef} PVCs in{" "}
+                  {row.nBeats.toLocaleString()} beats
+                </p>
+
+                <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-3">
+                  {row.record === "117" ? (
+                    <Badge tone="warn">paced · read with care</Badge>
+                  ) : null}
+                  {row.record === "200" ? <Badge tone="accent">bigeminy</Badge> : null}
+                  <span className="ml-auto inline-flex items-center gap-1 text-[11.5px] font-medium text-accent">
+                    {starting === row.record ? "opening…" : read ? "Reopen" : "Read"}
+                    <ArrowRightIcon size={12} />
+                  </span>
+                </div>
+              </button>
+            );
+          })}
         </div>
-      </Card>
+      )}
 
-      <p className="mt-4 px-1 text-[11.5px] leading-relaxed text-muted">
-        Reference burdens come from the MIT-BIH cardiologist annotations; predicted burdens are the
-        held-out results in <span className="font-mono">reports/per_record_test.csv</span>. Opening a
-        record recomputes everything live, so small differences with the stored table reflect the
-        classifier running on detected rather than annotated peaks.
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 px-1 text-[11.5px] text-muted">
+        <p>
+          Showing {visible.length} of {rows.length} records · unread readings come first.
+        </p>
+        {reviewed.length > 0 ? (
+          <button
+            type="button"
+            onClick={() => resetReviewed()}
+            className="inline-flex items-center gap-1.5 font-medium transition hover:text-ink"
+          >
+            <RefreshIcon size={12} /> Reset the queue
+          </button>
+        ) : null}
+      </div>
+
+      <p className="mt-3 px-1 text-[11.5px] leading-relaxed text-muted">
+        Predicted numbers are recomputed when a record opens. The reference is the MIT-BIH
+        cardiologist annotation — a low reading is not a guarantee of zero.
       </p>
     </>
   );

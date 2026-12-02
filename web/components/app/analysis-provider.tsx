@@ -21,6 +21,12 @@ import type {
 } from "@/lib/types";
 import { useToast } from "../ui/toast";
 import { awardTask } from "@/lib/scout-progress";
+import {
+  QUEUE_EVENT,
+  markRecordReviewed,
+  readReviewed,
+  resetReviewed as resetReviewedQueue,
+} from "@/lib/reading-queue";
 
 export const STRIP_SPAN_S = 12;
 const DEFAULT_THRESHOLD = 0.0152;
@@ -48,6 +54,10 @@ interface AnalysisContextValue {
   setFsInput: (fs: number) => void;
   units: "mV" | "uV";
   setUnits: (units: "mV" | "uV") => void;
+
+  reviewed: string[];
+  markReviewed: (record: string) => void;
+  resetReviewed: () => void;
 
   analysis: Analysis | null;
   running: boolean;
@@ -102,6 +112,7 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [historySaved, setHistorySaved] = useState<boolean | null>(null);
+  const [reviewed, setReviewed] = useState<string[]>([]);
   // Nothing is written to sessionStorage until the stored choice has been read;
   // otherwise the mount-time write would clobber the user's last selection.
   const [storageReady, setStorageReady] = useState(false);
@@ -190,6 +201,16 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
       cancelled = true;
     };
   }, [refreshHistory]);
+
+  useEffect(() => {
+    setReviewed(readReviewed());
+    const onQueue = () => setReviewed(readReviewed());
+    window.addEventListener(QUEUE_EVENT, onQueue);
+    return () => window.removeEventListener(QUEUE_EVENT, onQueue);
+  }, []);
+
+  const markReviewed = useCallback((id: string) => markRecordReviewed(id), []);
+  const resetReviewed = useCallback(() => resetReviewedQueue(), []);
 
   useEffect(() => {
     if (!storageReady) return;
@@ -398,6 +419,9 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
       setFsInput,
       units,
       setUnits,
+      reviewed,
+      markReviewed,
+      resetReviewed,
       analysis,
       running,
       error,
@@ -431,7 +455,10 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
       record,
       recordIndex,
       refreshHistory,
+      markReviewed,
+      resetReviewed,
       resetThreshold,
+      reviewed,
       runFromQuery,
       runRecord,
       runUpload,

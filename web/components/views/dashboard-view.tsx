@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAnalysis } from "../app/analysis-provider";
+import { PendingQueue } from "../game/pending-queue";
 import { ScoutProgress } from "../game/scout-progress";
 import { GuidedWizard } from "./guided-wizard";
 import {
@@ -105,6 +106,8 @@ export function DashboardView() {
           </>
         }
       />
+
+      <PendingQueue />
 
       {/* Headline metrics */}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

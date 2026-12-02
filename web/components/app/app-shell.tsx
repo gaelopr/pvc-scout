@@ -46,6 +46,10 @@ function isActive(pathname: string, href: string): boolean {
 
 function NavList({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
+  const { recordIndex, reviewed } = useAnalysis();
+  const unread = recordIndex
+    ? recordIndex.rows.filter((row) => !reviewed.includes(row.record)).length
+    : 0;
   return (
     <nav aria-label="Main" className="space-y-5">
       {NAV.map((section) => (
@@ -72,6 +76,14 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
                       {item.icon}
                     </span>
                     {item.label}
+                    {item.href === "/records" && unread > 0 ? (
+                      <span
+                        aria-label={`${unread} readings to review`}
+                        className="ml-auto rounded-full border border-accent/20 bg-accent-soft px-1.5 py-0.5 font-mono text-[10px] font-semibold text-accent"
+                      >
+                        {unread}
+                      </span>
+                    ) : null}
                   </Link>
                 </li>
               );
