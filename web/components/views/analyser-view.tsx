@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { BurdenChart } from "../analyse/burden-chart";
 import { EcgStrip } from "../analyse/ecg-strip";
 import { FlaggedTable } from "../analyse/flagged-table";
+import { VerdictCard } from "../analyse/verdict-card";
 import { useAnalysis, STRIP_SPAN_S } from "../app/analysis-provider";
 import {
   AlertIcon,
@@ -34,6 +35,7 @@ import {
 } from "../ui/primitives";
 import { pct, num, signed, clock } from "@/lib/format";
 import { analysisMarkdown, downloadText } from "@/lib/report";
+import { awardTask } from "@/lib/scout-progress";
 
 const LOG_MIN = 0.001;
 const LOG_MAX = 0.5;
@@ -178,6 +180,7 @@ export function AnalyserView() {
   const selectedRow = recordIndex?.rows.find((row) => row.record === record);
   const maxStart = analysis ? Math.max(0, Math.floor(analysis.durationS - STRIP_SPAN_S)) : 0;
   const canRun = source === "record" ? Boolean(record) : Boolean(file);
+  const currentStep = analysis ? 3 : running ? 2 : 1;
 
   const exportReport = () => {
     if (!analysis) return;
@@ -185,6 +188,7 @@ export function AnalyserView() {
       `pvc_scout_${analysis.record ?? "upload"}_${analysis.threshold.toFixed(4)}.md`,
       analysisMarkdown(analysis),
     );
+    awardTask("export-report");
   };
 
   const onRun = async () => {
@@ -240,6 +244,33 @@ export function AnalyserView() {
           <Card>
             <CardHead title="Input" hint="A held-out record or your own lead." />
             <div className="space-y-4 p-4">
+              <ol className="flex items-center gap-1.5 text-[11px]">
+                {["Source", "Run", "Read"].map((label, index) => {
+                  const level = index + 1;
+                  const done = level < currentStep;
+                  const active = level === currentStep;
+                  return (
+                    <li key={label} className="flex flex-1 items-center gap-1.5">
+                      <span
+                        className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[10.5px] font-semibold ${
+                          done
+                            ? "border-accent bg-accent text-white"
+                            : active
+                              ? "border-accent bg-accent-soft text-accent"
+                              : "border-line-strong bg-surface text-faint"
+                        }`}
+                      >
+                        {done ? <CheckCircleIcon size={11} /> : level}
+                      </span>
+                      <span className={active ? "font-medium text-ink" : "text-muted"}>{label}</span>
+                      {level < 3 ? (
+                        <span className={`h-px flex-1 ${done ? "bg-accent/40" : "bg-line"}`} />
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ol>
+
               <Segmented
                 ariaLabel="Signal source"
                 value={source}
@@ -368,6 +399,8 @@ export function AnalyserView() {
                   onChange={(event) =>
                     setThreshold(fromPosition(Number(event.target.value), tunedThreshold))
                   }
+                  onPointerUp={() => awardTask("tune-threshold")}
+                  onKeyUp={() => awardTask("tune-threshold")}
                   className="mt-2.5 w-full"
                   aria-label="Decision threshold"
                 />
@@ -525,6 +558,71 @@ export function AnalyserView() {
                 </span>
               </div>
 
+              <VerdictCard />
+
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                {[0, 1, 2, 3].map((index) => (
+                  <Skeleton key={index} className="h-[92px] rounded-xl" />
+                ))}
+              </div>
+              <Card>
+                <div className="space-y-3 p-5">
+                  <Skeleton className="h-3 w-40" />
+                  <Skeleton className="h-[190px] w-full" />
+                </div>
+              </Card>
+              <Card>
+                <div className="space-y-2 p-5">
+                  <Skeleton className="h-3 w-32" />
+                  <Skeleton className="h-[160px] w-full" />
+                </div>
+              </Card>
+            </div>
+          ) : null}
+
+          {!analysis && !running ? (
+            <Card>
+              <div className="flex flex-col items-center px-6 py-16 text-center">
+                <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-canvas text-muted">
+                  <WaveIcon size={20} />
+                </span>
+                <p className="text-[14px] font-semibold text-ink">Nothing analysed yet</p>
+                <p className="mt-1 max-w-sm text-[12.5px] leading-relaxed text-muted">
+                  Pick a held-out record and press Analyse, or upload a single-lead ECG. Results —
+                  burden over time, the strip, and every flagged beat — appear here.
+                </p>
+                <Button
+                  className="mt-4"
+                  variant="primary"
+                  loading={running}
+                  onClick={() => void onRun()}
+                  disabled={!canRun}
+                >
+                  Run record {record}
+                </Button>
+              </div>
+            </Card>
+          ) : null}
+
+          {analysis ? (
+            <div className="animate-rise space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-[15px] font-semibold text-ink">{analysis.label}</h2>
+                  <Badge tone="accent">{analysis.lead}</Badge>
+                  <Badge>{clock(analysis.durationS)}</Badge>
+                  <Badge>{analysis.fs} Hz</Badge>
+                  {historySaved ? (
+                    <span className="inline-flex items-center gap-1 text-[11.5px] text-muted">
+                      <CheckCircleIcon size={13} className="text-accent" /> saved to history
+                    </span>
+                  ) : null}
+                </div>
+                <span className="text-[11.5px] text-muted">
+                  threshold <span className="tnum font-mono">{analysis.threshold.toFixed(4)}</span>
+                </span>
+              </div>
+
               {analysis.burdenPredPct !== null && analysis.burdenPredPct >= 10 ? (
                 <div className="flex items-start gap-2.5 rounded-xl border border-amber/25 bg-amber-soft/60 px-4 py-3">
                   <AlertIcon size={15} className="mt-0.5 shrink-0 text-amber" />
@@ -617,7 +715,7 @@ export function AnalyserView() {
                 />
               </Card>
 
-              <Card>
+              <Card id="ecg-strip" className="scroll-mt-6">
                 <CardHead
                   title="ECG strip"
                   hint="12-second window of the filtered signal; every detected beat is marked."
@@ -637,7 +735,7 @@ export function AnalyserView() {
                 />
               </Card>
 
-              <Card>
+              <Card id="flagged-beats" className="scroll-mt-6">
                 <CardHead
                   title="Flagged beats"
                   hint="The beats that produced the burden, listed for review."

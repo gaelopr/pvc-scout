@@ -89,16 +89,19 @@ export function IconButton({
 /* -------------------------------------------------------------------------- */
 
 export function Card({
+  id,
   className = "",
   children,
   interactive = false,
 }: {
+  id?: string;
   className?: string;
   children: ReactNode;
   interactive?: boolean;
 }) {
   return (
     <section
+      id={id}
       className={`card-lift rounded-[14px] border border-line bg-surface shadow-[0_1px_2px_rgba(11,18,32,0.04)] ${
         interactive ? "card-lift-hover" : ""
       } ${className}`}

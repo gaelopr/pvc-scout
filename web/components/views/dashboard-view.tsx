@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { useAnalysis } from "../app/analysis-provider";
+import { ScoutProgress } from "../game/scout-progress";
+import { GuidedWizard } from "./guided-wizard";
 import {
   AlertIcon,
   BookIcon,
@@ -12,7 +13,6 @@ import {
   ClockIcon,
   DatabaseIcon,
   ExternalIcon,
-  ListIcon,
   RefreshIcon,
   UploadIcon,
   WaveIcon,
@@ -24,7 +24,6 @@ import {
   Card,
   EmptyState,
   Hint,
-  Select,
   Skeleton,
   StatusDot,
   Tooltip,
@@ -38,25 +37,9 @@ export function DashboardView() {
     recordIndex,
     history,
     loadingIndex,
-    record,
-    setRecord,
-    threshold,
-    runRecord,
-    running,
     runFromQuery,
     refreshHistory,
   } = useAnalysis();
-  const [quickRecord, setQuickRecord] = useState(record);
-  const [starting, setStarting] = useState(false);
-
-  const start = async (target?: string) => {
-    const choice = target ?? quickRecord;
-    setStarting(true);
-    const result = await runRecord(choice, threshold);
-    setStarting(false);
-    if (result) router.push(`/analyse?record=${choice}`);
-  };
-
   const burdenRecords = recordIndex?.rows.filter((row) => row.pvcRef > 0).length ?? 0;
   const worst = recordIndex?.rows
     .slice()
@@ -146,59 +129,7 @@ export function DashboardView() {
       </div>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-12">
-        {/* Quick start */}
-        <Card className="min-w-0 lg:col-span-7">
-          <div className="border-b border-line px-5 py-3.5">
-            <h2 className="text-[13.5px] font-semibold text-ink">Start a reading</h2>
-            <p className="mt-0.5 text-[12px] text-muted">
-              Run the evaluated pipeline on a held-out record, or load your own signal.
-            </p>
-          </div>
-          <div className="space-y-3 p-5">
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <div className="min-w-0 flex-1">
-                <Select
-                  value={quickRecord}
-                  onChange={(event) => setQuickRecord(event.target.value)}
-                  aria-label="Held-out record"
-                  disabled={loadingIndex}
-                >
-                  {(metrics?.records ?? [quickRecord]).map((id) => (
-                    <option key={id} value={id}>
-                      Record {id}
-                      {id === "200" ? " — bigeminy" : id === "117" ? " — paced (known failure)" : ""}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              <Button
-                variant="primary"
-                loading={starting || running}
-                onClick={() => void start()}
-                icon={<WaveIcon size={15} />}
-              >
-                Analyse
-              </Button>
-            </div>
-            <p className="text-[11.5px] leading-relaxed text-muted">
-              {recordIndex
-                ? `${recordIndex.rows.length} held-out records · ${burdenRecords} carry PVCs · threshold ${threshold.toFixed(4)}`
-                : "Loading the held-out record index…"}
-            </p>
-            <div className="flex flex-wrap gap-2 border-t border-line pt-3">
-              <Link href="/records">
-                <Button size="sm" variant="secondary" icon={<ListIcon size={14} />}>
-                  Browse all records
-                </Button>
-              </Link>
-              <Link href="/analyse?mode=upload">
-                <Button size="sm" variant="ghost" icon={<UploadIcon size={14} />}>
-                  Bring your own ECG
-                </Button>
-              </Link>
-            </div>
-          </div>
-        </Card>
+        <GuidedWizard />
 
         {/* Recent runs */}
         <Card className="min-w-0 lg:col-span-5">
@@ -350,6 +281,7 @@ export function DashboardView() {
             </a>
           </div>
         </Card>
+        <ScoutProgress className="lg:col-span-12" />
       </div>
 
       <p className="mt-5 flex items-center gap-1.5 px-1 text-[11.5px] text-muted">

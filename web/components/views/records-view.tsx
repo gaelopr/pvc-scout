@@ -5,17 +5,9 @@ import { useMemo, useState } from "react";
 import { useAnalysis } from "../app/analysis-provider";
 import { ArrowRightIcon, ChevronDownIcon, SearchIcon } from "../ui/icons";
 import { PageHeader } from "../ui/page-header";
-import {
-  Badge,
-  Button,
-  Card,
-  EmptyState,
-  Input,
-  Segmented,
-  Skeleton,
-  StatusDot,
-} from "../ui/primitives";
+import { Badge, Button, Card, EmptyState, Input, Skeleton, StatusDot } from "../ui/primitives";
 import { num, pct, signed } from "@/lib/format";
+import { burdenZone } from "@/lib/scout";
 import type { RecordRow } from "@/lib/types";
 
 type SortKey = "record" | "burdenRefPct" | "burdenPredPct" | "burdenErrPp" | "pvcRef";
@@ -24,7 +16,7 @@ export function RecordsView() {
   const router = useRouter();
   const { recordIndex, loadingIndex, metrics, runRecord } = useAnalysis();
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<"all" | "pvc" | "zero">("all");
+  const [filter, setFilter] = useState<"all" | "zero" | "low" | "high">("all");
   const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({
     key: "record",
     dir: "asc",
@@ -35,8 +27,9 @@ export function RecordsView() {
     const all = recordIndex?.rows ?? [];
     const needle = query.trim().toLowerCase();
     const filtered = all.filter((row) => {
-      if (filter === "pvc" && row.pvcRef === 0) return false;
-      if (filter === "zero" && row.pvcRef > 0) return false;
+      if (filter === "zero" && row.burdenRefPct > 0.05) return false;
+      if (filter === "low" && !(row.burdenPredPct > 0 && row.burdenPredPct < 5)) return false;
+      if (filter === "high" && row.burdenPredPct < 5) return false;
       return !needle || row.record.includes(needle);
     });
     return [...filtered].sort((a, b) => {
@@ -59,6 +52,16 @@ export function RecordsView() {
       withPvc: withPvc.length,
       medianError: errors[Math.floor(errors.length / 2)],
       worst: all.slice().sort((a, b) => Math.abs(b.burdenErrPp) - Math.abs(a.burdenErrPp))[0],
+    };
+  }, [recordIndex?.rows]);
+
+  const counts = useMemo(() => {
+    const all = recordIndex?.rows ?? [];
+    return {
+      all: all.length,
+      zero: all.filter((row) => row.burdenRefPct <= 0.05).length,
+      low: all.filter((row) => row.burdenPredPct > 0 && row.burdenPredPct < 5).length,
+      high: all.filter((row) => row.burdenPredPct >= 5).length,
     };
   }, [recordIndex?.rows]);
 
@@ -126,17 +129,37 @@ export function RecordsView() {
               className="h-8 pl-8 text-[12.5px]"
             />
           </div>
-          <div className="w-[220px]">
-            <Segmented
-              ariaLabel="Filter records"
-              value={filter}
-              onChange={(next) => setFilter(next)}
-              options={[
-                { value: "all", label: "All" },
-                { value: "pvc", label: "With PVCs" },
-                { value: "zero", label: "Zero PVC" },
-              ]}
-            />
+          <div className="flex flex-wrap items-center gap-1">
+            {(
+              [
+                { key: "all", label: "All", count: counts.all },
+                { key: "zero", label: "No PVCs", count: counts.zero },
+                { key: "low", label: "Under 5%", count: counts.low },
+                { key: "high", label: "5% and up", count: counts.high },
+              ] as const
+            ).map((chip) => {
+              const active = filter === chip.key;
+              return (
+                <button
+                  key={chip.key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setFilter(chip.key)}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-medium transition ${
+                    active
+                      ? "border-accent bg-accent-soft text-accent"
+                      : "border-line bg-surface text-muted hover:text-ink"
+                  }`}
+                >
+                  {chip.label}
+                  <span
+                    className={`tnum font-mono text-[10.5px] ${active ? "text-accent" : "text-faint"}`}
+                  >
+                    {chip.count}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -182,6 +205,7 @@ export function RecordsView() {
               <tbody>
                 {rows.map((row) => {
                   const largeError = Math.abs(row.burdenErrPp) >= 2;
+                  const zone = burdenZone(row.burdenPredPct);
                   return (
                     <tr
                       key={row.record}
@@ -207,7 +231,18 @@ export function RecordsView() {
                       <td className="tnum px-3 py-2 text-right text-ink-2">{row.pvcPred}</td>
                       <td className="tnum px-3 py-2 text-right">{pct(row.burdenRefPct)}</td>
                       <td className="tnum px-3 py-2 text-right font-semibold text-accent">
-                        {pct(row.burdenPredPct)}
+                        <span className="inline-flex flex-col items-end gap-1">
+                          {pct(row.burdenPredPct)}
+                          <span className="h-1 w-14 overflow-hidden rounded-full bg-canvas">
+                            <span
+                              className="block h-full rounded-full"
+                              style={{
+                                width: `${Math.min((row.burdenPredPct / 30) * 100, 100)}%`,
+                                backgroundColor: zone.color,
+                              }}
+                            />
+                          </span>
+                        </span>
                       </td>
                       <td
                         className={`tnum px-3 py-2 text-right ${largeError ? "font-medium text-pvc" : "text-ink-2"}`}

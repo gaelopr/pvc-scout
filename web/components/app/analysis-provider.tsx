@@ -20,6 +20,7 @@ import type {
   Strip,
 } from "@/lib/types";
 import { useToast } from "../ui/toast";
+import { awardTask } from "@/lib/scout-progress";
 
 export const STRIP_SPAN_S = 12;
 const DEFAULT_THRESHOLD = 0.0152;
@@ -240,6 +241,8 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
           history: { saved: boolean; error?: string };
         }>(response);
         applyAnalysis(data.analysis, data.history.saved);
+        awardTask("first-run");
+        if (id === "117") awardTask("failure-case");
         toast(`Record ${id} analysed`, {
           description: `${data.analysis.burdenPredPct?.toFixed(1) ?? "—"}% predicted burden${
             data.analysis.burdenRefPct !== null
@@ -283,6 +286,7 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
         history: { saved: boolean; error?: string };
       }>(await fetch("/api/analyze-upload", { method: "POST", body: form }));
       applyAnalysis(data.analysis, data.history.saved);
+      awardTask("upload");
       toast("Signal analysed", {
         description: `${pluralBeats(data.analysis.nBeats)} · ${data.analysis.burdenPredPct?.toFixed(
           1,
@@ -349,6 +353,7 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
   const stepWindow = useCallback(
     (direction: -1 | 1) => {
       if (!analysis) return;
+      awardTask("inspect-strip");
       const max = Math.max(0, Math.floor(analysis.durationS - STRIP_SPAN_S));
       setWindowStart(Math.min(max, Math.max(0, windowStart + direction * STRIP_SPAN_S)));
     },
