@@ -111,6 +111,16 @@ npx tsc --noEmit
 npm run build
 ```
 
+Browser regressions (Playwright, Chromium). The suite starts the FastAPI service
+and this app if they are not already running, then exercises the flows repaired in
+the end-to-end audit: deep links with a threshold, the stale-results warning, the
+record picker, the upload tab, the service-down banner, the stored selection and
+same-route query changes. One command:
+
+```bash
+npm run test:e2e
+```
+
 Service tests (they run against the real artifacts and `data/mitdb/`, since the
 point is that the app and the published numbers share one pipeline):
 
