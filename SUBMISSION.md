@@ -161,8 +161,7 @@ icon set, no stock art.
 ## Demo video
 
 An 84 s silent screen recording of the running app (overview → held-out record 200 → the paced-rhythm
-failure case, record 117 → Evaluation → Method & limitations), with the narration script in
-`demo/voiceover-script.md`:
+failure case, record 117 → Evaluation → Method & limitations):
 
 - Video: https://github.com/gaelopr/pvc-scout/releases/download/demo-v1/pvc-scout-demo.mp4
 - Release page: https://github.com/gaelopr/pvc-scout/releases/tag/demo-v1
