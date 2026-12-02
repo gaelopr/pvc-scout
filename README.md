@@ -17,11 +17,20 @@ staged. The 84 s demo recording was made the same way but is not stored in this 
 screens below show those screens and that live output. The narration script cued to its timeline is
 in [`demo/voiceover-script.md`](demo/voiceover-script.md).
 
-| | |
-|---|---|
-| ![Overview](assets/screenshots/overview.png)<br>**Overview** — headline metrics, quick run, recent analyses | ![Analyser](assets/screenshots/analyser.png)<br>**Analyser** — record 200: 31.9% predicted vs 31.7% reference burden |
-| ![Records](assets/screenshots/records.png)<br>**Records** — the 22 held-out patients | ![Cohort](assets/screenshots/cohort.png)<br>**Cohort** — every record re-scored at any threshold |
-| ![Evaluation](assets/screenshots/evaluation.png)<br>**Evaluation** — held-out metrics and model comparison | ![Method & limits](assets/screenshots/method.png)<br>**Method & limits** — pipeline, harms, what breaks |
+<table>
+  <tr>
+    <td><img src="assets/screenshots/overview.png" alt="Overview" width="420"><br><strong>Overview</strong> — headline metrics, quick run, recent analyses</td>
+    <td><img src="assets/screenshots/analyser.png" alt="Analyser" width="420"><br><strong>Analyser</strong> — record 200: 31.9% predicted vs 31.7% reference burden</td>
+  </tr>
+  <tr>
+    <td><img src="assets/screenshots/records.png" alt="Records" width="420"><br><strong>Records</strong> — the 22 held-out patients</td>
+    <td><img src="assets/screenshots/cohort.png" alt="Cohort" width="420"><br><strong>Cohort</strong> — every record re-scored at any threshold</td>
+  </tr>
+  <tr>
+    <td><img src="assets/screenshots/evaluation.png" alt="Evaluation" width="420"><br><strong>Evaluation</strong> — held-out metrics and model comparison</td>
+    <td><img src="assets/screenshots/method.png" alt="Method & limits" width="420"><br><strong>Method & limits</strong> — pipeline, harms, what breaks</td>
+  </tr>
+</table>
 
 Captured at 1440×900 from the local stack (Next.js + FastAPI) with Playwright; the screenshots
 are in [`assets/screenshots/`](assets/screenshots).
