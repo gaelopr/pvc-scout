@@ -19,16 +19,16 @@ in [`demo/voiceover-script.md`](demo/voiceover-script.md).
 
 <table>
   <tr>
-    <td><img src="assets/screenshots/overview.png" alt="Overview" width="420"><br><strong>Overview</strong> — headline metrics, quick run, recent analyses</td>
-    <td><img src="assets/screenshots/analyser.png" alt="Analyser" width="420"><br><strong>Analyser</strong> — record 200: 31.9% predicted vs 31.7% reference burden</td>
+    <td style="width:50%; vertical-align:top"><img src="assets/screenshots/overview.png" alt="Overview" width="100%"><br><strong>Overview</strong> — headline metrics, quick run, recent analyses</td>
+    <td style="width:50%; vertical-align:top"><img src="assets/screenshots/analyser.png" alt="Analyser" width="100%"><br><strong>Analyser</strong> — record 200: 31.9% predicted vs 31.7% reference burden</td>
   </tr>
   <tr>
-    <td><img src="assets/screenshots/records.png" alt="Records" width="420"><br><strong>Records</strong> — the 22 held-out patients</td>
-    <td><img src="assets/screenshots/cohort.png" alt="Cohort" width="420"><br><strong>Cohort</strong> — every record re-scored at any threshold</td>
+    <td style="width:50%; vertical-align:top"><img src="assets/screenshots/records.png" alt="Records" width="100%"><br><strong>Records</strong> — the 22 held-out patients</td>
+    <td style="width:50%; vertical-align:top"><img src="assets/screenshots/cohort.png" alt="Cohort" width="100%"><br><strong>Cohort</strong> — every record re-scored at any threshold</td>
   </tr>
   <tr>
-    <td><img src="assets/screenshots/evaluation.png" alt="Evaluation" width="420"><br><strong>Evaluation</strong> — held-out metrics and model comparison</td>
-    <td><img src="assets/screenshots/method.png" alt="Method & limits" width="420"><br><strong>Method & limits</strong> — pipeline, harms, what breaks</td>
+    <td style="width:50%; vertical-align:top"><img src="assets/screenshots/evaluation.png" alt="Evaluation" width="100%"><br><strong>Evaluation</strong> — held-out metrics and model comparison</td>
+    <td style="width:50%; vertical-align:top"><img src="assets/screenshots/method.png" alt="Method & limits" width="100%"><br><strong>Method & limits</strong> — pipeline, harms, what breaks</td>
   </tr>
 </table>
 
