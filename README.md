@@ -8,7 +8,7 @@ A screening estimate of PVC burden with the held-out evaluation attached to ever
 <p align="center">
   <a href="https://gaelopr.github.io/pvc-scout/"><strong>Open the project site →</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://codespaces.new/gaelopr/pvc-scout">Open the analyser</a>
+  <a href="https://pvc-scout-tech.onrender.com/">Open the analyser</a>
   &nbsp;·&nbsp;
   <a href="#evaluation">Evaluation</a>
   &nbsp;·&nbsp;
@@ -58,8 +58,10 @@ Captured from the running stack (Next.js + FastAPI), not staged.
 public entry point: what it does, the evaluation, the limits, and the button that opens the
 live analyser.
 
-**[Open the analyser →](https://codespaces.new/gaelopr/pvc-scout)** The container starts the
-API on `:8000` and the UI on `:3000` and opens the forwarded port. Or run it locally:
+**[Open the analyser →](https://pvc-scout-tech.onrender.com/)** The hosted instance is the
+same image as `deploy/Dockerfile`: FastAPI on loopback, Next.js in front. It runs on a free
+512 MB instance, sleeps after 15 minutes idle and takes about a minute to wake, so the first
+load can be slow. Or run it locally:
 
 ```bash
 git clone https://github.com/gaelopr/pvc-scout.git

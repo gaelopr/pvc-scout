@@ -4,6 +4,10 @@ Goal: one HTTPS URL where anyone can open the UI, run a held-out record or uploa
 single-lead ECG, and get a real result — with no machine of yours running and no
 Codespaces session.
 
+**Live instance: <https://pvc-scout-tech.onrender.com/>** (Render free plan, image
+`ghcr.io/gaelopr/pvc-scout:latest`). It sleeps after 15 minutes idle; the first request
+after that takes about a minute to wake.
+
 ## Shape
 
 ```
@@ -115,10 +119,10 @@ back is the same move with an older tag.
 
 ## 5. Wiring the public URL into the site
 
-Once the Render URL answers, replace the three `https://codespaces.new/gaelopr/pvc-scout`
-links in `docs/index.html` (hero, "Run it", and the closing CTA) and the two in
-`README.md` with it, then push. The Pages workflow republishes the project site, which
-stays the front door; the Render URL is the app itself.
+The live URL is <https://pvc-scout-tech.onrender.com/>. It is already wired into the three
+CTAs in `docs/index.html` (header, hero, closing) and the two in `README.md`; pushing to
+`main` republishes the project site, which stays the front door while the Render URL is the
+app itself. If the service is renamed or replaced, update those five links.
 
 ## Notes and limits
 
