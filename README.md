@@ -300,7 +300,7 @@ The 850 false-positive beats are not spread evenly. Three records produce most o
 
 | Record | Reference PVC burden | Predicted | What is happening |
 |---|---|---|---|
-| 117 | 0.0% | 15.1% | the beat shape changes around minute 12: minutes 0–11 are read at ~35 % and the rest at ~0 %, against a record template built from the whole recording |
+| 117 | 0.0% | 15.1% | the beat shape changes mid-recording, so the record template stops describing those beats |
 | 105 | 1.6% | 9.3% | multiform ventricular beats + baseline artifact |
 | 222 | 0.0% | 4.1% | wide, paced/aberrant complexes |
 
