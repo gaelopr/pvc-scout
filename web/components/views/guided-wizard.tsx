@@ -46,8 +46,8 @@ export function GuidedWizard() {
   if (rows.some((row) => row.record === "117")) {
     catalogue.push({
       record: "117",
-      title: "Paced rhythm",
-      body: "The documented failure: 0% reference, a large invented burden. Worth seeing once.",
+      title: "Gate refuses the score",
+      body: "0% reference; the ungated model reads 15% from a stretch with a different beat shape. The gate withholds it.",
       tone: "warn",
     });
   }
@@ -190,7 +190,7 @@ export function GuidedWizard() {
             </div>
             <p className="text-[11.5px] leading-relaxed text-muted">
               {picked.record === "117"
-                ? "This record is fully paced. The reading is included on purpose: it shows what the model does when rhythm generation, not ectopy, produces wide complexes."
+                ? "This record changes beat morphology around minute 12. The ungated model reads ~15% from the first stretch; the reliability gate refuses to report a burden, and the evidence is still shown."
                 : "The run uses detected peaks, so live numbers can differ slightly from the stored table. The 22 records were never used for training."}
             </p>
           </div>

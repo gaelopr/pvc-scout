@@ -92,7 +92,12 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     const records: Command[] = (metrics?.records ?? []).map((id) => ({
       id: `record-${id}`,
       label: `Analyse record ${id}`,
-      hint: id === "117" ? "paced — known failure" : id === "200" ? "bigeminy example" : undefined,
+      hint:
+        id === "117"
+          ? "gate refuses the score"
+          : id === "200"
+            ? "bigeminy example"
+            : undefined,
       group: "Records",
       icon: <WaveIcon size={15} />,
       keywords: `record ${id} ecg mit-bih`,

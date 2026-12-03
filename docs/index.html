@@ -952,5 +952,32 @@ docker compose up --build</code></pre>
         </span>
       </div>
     </footer>
+    <script>
+      /* The hosted analyser sleeps after 15 minutes idle and takes about a minute
+         to wake. Warm it while the reader is still on this page (and on the first
+         hover or focus of an app link) so the first click does not wait for a
+         cold start. No cookies, no third-party code, no data sent. */
+      (function () {
+        var app = "https://pvc-scout-tech.onrender.com/";
+        var warmed = false;
+        function warm() {
+          if (warmed) return;
+          warmed = true;
+          fetch(app + "api/records", { mode: "no-cors", cache: "no-store" }).catch(function () {});
+        }
+        function schedule() {
+          setTimeout(warm, 1200);
+        }
+        if (document.readyState === "complete") schedule();
+        else window.addEventListener("load", schedule);
+        Array.prototype.forEach.call(
+          document.querySelectorAll('a[href^="' + app + '"]'),
+          function (link) {
+            link.addEventListener("pointerenter", warm, { once: true });
+            link.addEventListener("focus", warm, { once: true });
+          }
+        );
+      })();
+    </script>
   </body>
 </html>

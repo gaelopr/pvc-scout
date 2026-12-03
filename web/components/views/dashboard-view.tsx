@@ -212,13 +212,15 @@ export function DashboardView() {
             </span>
             <div className="min-w-0 flex-1">
               <h2 className="text-[13.5px] font-semibold text-ink">
-                Paced rhythms are the known failure
+                The gate withholds a number it cannot stand behind
               </h2>
               <p className="mt-1 text-[12.5px] leading-relaxed text-ink-2">
-                Record 117 is fully paced. Cardiologists scored 0% PVC burden; the model reports
-                about 15%, because paced complexes look ventricular and it has almost no paced
-                beats in training. Any deployment must detect pacing first and refuse the estimate —
-                this version does not.
+                Cardiologists labelled record 117 at 0% PVC burden. The ungated model reads about
+                15%, almost all of it from minutes 0–11, where the beats have a different shape
+                from the rest of the recording — so the single-record template no longer describes
+                them. PVC Scout measures that shift, withholds the burden, and still shows the strip
+                and the flagged beats. The stored 15% stays in the table as the evidence the gate
+                exists for.
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-3">
                 <Button
@@ -227,7 +229,7 @@ export function DashboardView() {
                   onClick={() => void runFromQuery("117").then(() => router.push("/analyse?record=117"))}
                   icon={<WaveIcon size={14} />}
                 >
-                  See it on record 117
+                  See the gate on record 117
                 </Button>
                 {worst ? (
                   <span className="text-[11.5px] text-muted">

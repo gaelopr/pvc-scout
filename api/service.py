@@ -25,6 +25,13 @@ if str(ROOT / "src") not in sys.path:
 
 from ecgpipe import FEATURE_NAMES, build_beat_set, load_ecg_csv, process_record  # noqa: E402
 
+try:  # imported as a package (api.service) or run from api/ directly
+    from .reliability import assess as assess_reliability
+    from .reliability import beat_reasons, signal_quality
+except ImportError:  # pragma: no cover - script use
+    from reliability import assess as assess_reliability
+    from reliability import beat_reasons, signal_quality
+
 ART = ROOT / "artifacts"
 REP = ROOT / "reports"
 DATA = ROOT / "data" / "mitdb"
@@ -169,8 +176,10 @@ def _flagged_rows(entry: dict, mask: np.ndarray, predicted: np.ndarray) -> list[
     beats = entry["beats"]
     fs = beats.fs
     feats = beats.features
+    index = np.flatnonzero(predicted & mask)[:MAX_FLAGGED_ROWS]
+    reasons = beat_reasons(feats, index)
     rows: list[dict] = []
-    for i in np.flatnonzero(predicted & mask)[:MAX_FLAGGED_ROWS]:
+    for i, why in zip(index, reasons):
         rows.append({
             "t": round(float(beats.r_peaks[i] / fs), 2),
             "p": round(float(entry["prob"][i]), 3),
@@ -178,6 +187,9 @@ def _flagged_rows(entry: dict, mask: np.ndarray, predicted: np.ndarray) -> list[
             "rrPrevMs": _num(feats[i, FEATURE_INDEX["rr_prev_ms"]], 0),
             "rrRatio": _num(feats[i, FEATURE_INDEX["rr_ratio_prev"]], 2),
             "qrsMs": _num(feats[i, FEATURE_INDEX["qrs_width_ms"]], 0),
+            # What makes this beat unusual against the rest of its own record.
+            # A description of the beat, not a model attribution.
+            "reasons": why,
         })
     return rows
 
@@ -208,6 +220,13 @@ def build_payload(analysis_id: str, entry: dict, threshold: float,
     start = min(300.0, max(duration - STRIP_SPAN_S, 0.0)) if strip_start is None else strip_start
     t_all = beats.r_peaks / beats.fs
 
+    # Reliability is measured on the same inputs the classifier saw. When a gate
+    # blocks, the burden is not reported: the payload says why, and every other
+    # number (timeline, beats, strip) stays so a reviewer can check the evidence.
+    reliability = assess_reliability(beats, entry["prob"], threshold, entry.get("quality"))
+    if reliability["scoring"] == "refused":
+        burden_pred = None
+
     return {
         "id": analysis_id,
         "source": entry["source"],
@@ -233,6 +252,7 @@ def build_payload(analysis_id: str, entry: dict, threshold: float,
         "strip": _strip(entry, float(start)),
         "flagged": _flagged_rows(entry, mask, predicted),
         "flaggedTotal": int(call.sum()),
+        "reliability": reliability,
     }
 
 
@@ -288,8 +308,16 @@ def analyze_upload(payload: bytes, fs_in: float, units: str, threshold: float) -
             "the file holds raw ECG amplitudes rather than, say, RR intervals."
         )
 
+    quality = signal_quality(signal, fs, beats.r_peaks)
+    if quality["level"] == "bad":
+        # A number computed on a saturated or flat signal is worse than no number:
+        # refuse, and say which check failed rather than returning a silent 0 %.
+        reason = next(item for item in quality["flags"] if item["severity"] == "bad")
+        raise UnusableSignal(f"{reason['title']}: {reason['detail']}")
+
     analysis_id = f"up-{uuid.uuid4().hex[:10]}"
-    entry = {"source": "upload", "label": "Uploaded signal", "record": None, **_score(beats)}
+    entry = {"source": "upload", "label": "Uploaded signal", "record": None,
+             "quality": quality, **_score(beats)}
     _remember(analysis_id, entry)
     return build_payload(analysis_id, entry, threshold)
 

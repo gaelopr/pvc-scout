@@ -100,6 +100,32 @@ Given a raw single-lead ECG (360 Hz here), it produces, per record:
 Everything runs on a CPU. One 30-minute record takes ~3–6 s end to end (mean 4.0 s over the
 48 records; load, filter, detect, featurise, classify); no GPU and no network at inference.
 
+### What it refuses to report
+
+A classifier always returns a number; the interface has to decide when that number should not
+be shown as a burden. Three checks run on every analysis, on the same inputs the model saw:
+
+* **Morphology shift.** The per-patient template is the median beat of the recording. When a
+  contiguous stretch of the record has a different beat shape *and* the model reads a much
+  higher burden there, the estimate is withheld: the template no longer describes those beats,
+  and the template-similarity features (worth 0.13 F1 on their own) are computed against the
+  wrong beat. This is what record 117 does, below.
+* **Wide, regular complexes.** 50 %+ wide beats (≥ 120 ms) at a near-constant rate is reported
+  as a paced-or-ventricular suspicion — a reason to look, never a diagnosis.
+* **Signal quality** (uploads). Longest flat run, saturation, powerline hum, amplitude and
+  rate. A hard failure refuses to score *before* inference, so a saturated file cannot
+  produce a confident-looking 0 %.
+
+Every analysis also carries a **95 % burden interval**, bootstrapped over whole minutes rather
+than beats, so a run of bigeminy inside one minute is not counted as 40 independent events.
+Every flagged beat lists **what is unusual about it** (robust z-score against the rest of its
+own record, with the direction), which is a description of the beat, not a model attribution.
+When a gate blocks, the burden is withheld and the strip, the per-minute burden and the flagged
+beats stay on screen, so the decision can be checked rather than trusted.
+
+To check the gates themselves: all 22 test records were run through them; only 117 blocks, and
+no other record is withheld. That is the test, not a claim.
+
 **Bring your own signal.** The demo also accepts a CSV/TXT of a single lead uploaded in the
 browser — any sampling rate ≥ 50 Hz is resampled to 360 Hz, mV or µV — and `src/predict.py`
 does the same from the terminal (`--record 208` for a database record, or `--csv ecg.csv
@@ -216,6 +242,17 @@ the text cannot drift from the artefacts.
 burden MAE 0.70–3.43 pp. The PPV interval is wide on purpose: per-record PPV ranges from
 0 to 1.0, and that spread is the honest result.
 
+**Calibration, measured.** The scores are not just a ranking. On the same held-out records,
+Brier score 0.0041 against 0.0605 for a constant-prevalence predictor, expected calibration
+error 0.25 pp (`src/calibrate.py` → `reports/calibration.json`,
+`reports/figures/calibration.png`). An isotonic map fitted on the five validation records made
+it *worse* (ECE 1.76 pp) because 10,469 beats are not enough to fit a map, so none is shipped.
+The honest reading: aggregate calibration is good, the tail bins carry tens of beats each,
+per-record calibration is unmeasured, and the 0.015 threshold is still an operating point
+chosen for sensitivity rather than a probability of a clinical event.
+
+![Calibration on the held-out records](reports/figures/calibration.png)
+
 **What the comparisons mean**
 
 * A single clinical feature (QRS width) is a bad PVC detector here (F1 0.253): ventricular
@@ -240,19 +277,45 @@ of the remaining false positives come from the detector, not the classifier.
 **Leakage check.** Dropping record 202 (same subject as training record 201): sensitivity
 0.991, PPV 0.791. The result does not depend on that pair.
 
+**Cost, measured on the deployment.** The "~4 s" above is a local number, and the deployed
+free instance is slower. `tools/bench_deployment.py` measures the public service (and re-runs
+after every deploy; output in `reports/deployment_benchmark.json`). Measured 2026-12-03 on
+`https://pvc-scout-tech.onrender.com` (Render free: 0.1 CPU, 512 MB), analysing a different
+30-minute record each run so the per-record cache does not flatter the latency:
+
+| | measured |
+|---|---|
+| First request after 15 minutes idle | 67 s (sleeping instance waking) |
+| `GET /api/records` | 0.2–0.5 s |
+| `POST /api/analyze`, 30-minute record | p50 **23.4 s**, range 23.3–33.6 s (5 records) |
+| Same pipeline locally | ~4 s |
+
+The instance is roughly six times slower than the laptop, which is why the project site pings
+the service while a reader is still reading it, and why the analyser retries a cold start by
+itself. Neither trick changes the compute cost; both spend the wait before the reader arrives.
+
 ### Where this stops being useful — failure analysis
 
 The 850 false-positive beats are not spread evenly. Three records produce most of the damage:
 
 | Record | Reference PVC burden | Predicted | What is happening |
 |---|---|---|---|
-| 117 | 0.0% | 15.1% | fully paced rhythm: paced beats look ventricular, and the model has almost no paced beats in training |
+| 117 | 0.0% | 15.1% | the beat shape changes around minute 12: minutes 0–11 are read at ~35 % and the rest at ~0 %, against a record template built from the whole recording |
 | 105 | 1.6% | 9.3% | multiform ventricular beats + baseline artifact |
 | 222 | 0.0% | 4.1% | wide, paced/aberrant complexes |
 
-**Rule of thumb for this model:** on non-paced, reasonably clean single-lead ECG it finds
-PVCs at ~0.99 sensitivity; on paced rhythms it invents a burden that is not there. Any
-deployment must detect pacing first and refuse the estimate, which this version does not do.
+**Rule of thumb for this model:** on a reasonably clean single-lead ECG with one dominant beat
+morphology it finds PVCs at ~0.99 sensitivity; when the recording changes morphology (or is
+paced), it can invent a burden that is not there.
+
+**What the runtime does about it.** Record 117 is the case the reliability gate was built from,
+and it is the only one of the 22 test records the gate withholds: minutes 4–10 have a median
+template correlation of 0.31 against 0.98 elsewhere, the model reads 38 % there and 8 % outside,
+so the burden is not reported and the evidence stays visible. The stored 15.1 % remains in
+`reports/per_record_test.csv` as the ungated number the gate exists for. Paced rhythms are
+still only flagged as a suspicion, not detected: the model has almost no paced beats in
+training, so a paced recording is a case for a human.
+
 Small numbers of false positives also appear on seven zero-PVC records (103, 113, 123, 212,
 232 and the two above), so a zero is not evidence of a zero.
 
@@ -281,9 +344,14 @@ diagnostic device and has no regulatory clearance.
   changes morphology without warning to the model.
 * **Paced rhythms and fusion beats break it**, as quantified above. `F` (fusion) beats are
   excluded rather than modelled.
-* **Probabilities are not calibrated.** The operating threshold is 0.015 because the
-  classifier is trained with balanced class weights; only the ranking, not the score, is
-  meaningful. A calibrated version would need a held-out calibration set per site.
+* **Calibration is better than this project used to claim, and still not a clinical
+  probability.** On the held-out records the scores track observed frequency closely (Brier
+  0.0041 against 0.0605 for a constant-prevalence predictor, ECE 0.25 pp; `src/calibrate.py`,
+  `reports/calibration.json`). An isotonic map fitted on the five validation records made it
+  *worse* (ECE 1.76 pp), so it is not shipped — 10,469 validation beats are not enough to fit
+  a map. What remains true: the 0.015 cut is an operating point chosen for sensitivity, the
+  tails of the score distribution carry few beats, per-record calibration is not established,
+  and the score is not the probability of a clinical event.
 * **No external validation.** Everything reported is within MIT-BIH. No prospective
   deployment, no second dataset, no demographic subgroup analysis.
 * **Detector edge cases.** 0.34% of beats are missed, concentrated in records with artifact
@@ -297,8 +365,9 @@ diagnostic device and has no regulatory clearance.
    there, including by age/sex subgroup.
 2. A paced-beat class and a "refuse to score" path — the 117 failure is a known, fixable
    architecture problem, not a tuning problem.
-3. Probability calibration (isotonic on a held-out calibration split) so the threshold is
-   a clinical decision rather than a ranking artefact.
+3. Per-site calibration with enough beats to fit it (the five-record attempt is in
+   `src/calibrate.py` and failed), so the threshold is a clinical decision rather than an
+   operating point.
 4. Two-lead morphology and a beat-sequence model (bigeminy/trigeminy are timing patterns a
    per-beat classifier cannot represent).
 5. Prospective reader study: does a flagged-minutes view change how fast a tech reaches the
@@ -324,6 +393,9 @@ src/app.py            Streamlit demo: held-out records + uploaded CSV, live infe
 src/predict.py        CLI scorer for one record or one CSV file
 src/check_readme_metrics.py  re-fits the models from artifacts/ and checks every README number
 api/                  FastAPI service behind the web app (no model code of its own)
+api/reliability.py    morphology-shift and rhythm gates, upload quality, burden interval, per-beat reasons
+src/calibrate.py      Brier / ECE / reliability curve on the held-out records; writes calibration.json
+tools/                bench_deployment.py measures the deployed service
 web/                  Next.js + TypeScript + Tailwind interface, Supabase history
 docs/                 public project site published on GitHub Pages (static, no build)
 assets/               logo (vector + PNG) and dated app screenshots
@@ -334,6 +406,8 @@ requirements-lock.txt full dependency closure (direct + transitive) at exact ver
 
 ## Attribution
 
+* **Model card:** [`MODEL_CARD.md`](MODEL_CARD.md) — one page for a reviewer: intended use, data,
+  metrics, failure modes, what it must not be used for. Citation metadata in [`CITATION.cff`](CITATION.cff).
 * **Data:** Moody GB, Mark RG. *The impact of the MIT-BIH Arrhythmia Database.* IEEE Eng in
   Med and Biol 20(3):45–50, 2001. PhysioNet, https://physionet.org/content/mitdb/1.0.0/,
   ODC-BY 1.0. Reference beat labels are the database's cardiologist annotations.

@@ -71,21 +71,23 @@ export interface Triage {
 }
 
 /**
- * The single sentence a reader should act on. Rules are ordered by clinical
- * priority: a paced rhythm invalidates the number before any burden band does.
+ * The single sentence a reader should act on. A failed reliability gate comes
+ * before any burden band: if the measurement does not hold, there is no number
+ * to interpret and no band to colour.
  */
 export function triage(analysis: Analysis): Triage {
-  const paced = analysis.record === "117" || /paced/i.test(analysis.label);
   const burden = analysis.burdenPredPct;
+  const blocked = (analysis.reliability?.gates ?? []).filter(
+    (gate) => gate.severity === "block",
+  );
 
-  if (paced) {
+  if (blocked.length > 0) {
     return {
       level: "alert",
-      headline: "Paced rhythm — do not trust this burden",
-      detail:
-        "Paced complexes look ventricular to this model. Cardiologists scored this record at 0% while the pipeline reports a burden that is not there. Detect pacing before using any number.",
-      action: "Treat as an unvalidated case and read the strip by hand.",
-      paced: true,
+      headline: `Burden withheld — ${blocked[0].title.toLowerCase()}`,
+      detail: `${blocked[0].detail} The score exists, but without a measurement that holds for this signal a percentage would be read as a burden that was never demonstrated.`,
+      action: "Read the strip and the flagged beats by hand; do not carry a burden out of this record.",
+      paced: false,
     };
   }
 

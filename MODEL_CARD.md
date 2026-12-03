@@ -1,0 +1,97 @@
+# Model card — PVC Scout
+
+*One page for a reviewer who needs to know what this model is, what it was measured on, and
+where it must not be used. Every number comes from `reports/metrics.json` and
+`reports/calibration.json`, produced by `src/train_eval.py` and `src/calibrate.py`.*
+
+## What it is
+
+| | |
+|---|---|
+| Task | Beat-level detection of ventricular ectopic beats and an estimate of PVC burden (the share of beats that are ventricular) |
+| Input | One ECG lead, 50–2000 Hz, mV or µV; resampled to 360 Hz. A MIT-BIH record id also works in the demo |
+| Output | A per-beat score, a binary call at a fixed threshold, PVC burden in percent, the beats and minutes behind it |
+| Model | `HistGradientBoostingClassifier` (scikit-learn) over 20 timing and morphology features |
+| Threshold | 0.0152, tuned once on five DS1 validation records and then frozen |
+| Runtime | CPU only, no GPU and no network at inference; ~4 s for a 30-minute record on one core |
+| Version | `artifacts/model.joblib` at the commit that published this card; rebuild with `python src/train_eval.py` |
+
+## Intended use
+
+- **Research and triage.** Sorting or prioritising single-lead recordings by an estimated PVC
+  burden, and pointing a reviewer at the minutes and beats that produced the estimate.
+- **A screening input.** The number is an estimate to be checked against the signal and, where
+  available, a full Holter read.
+
+## Not for use
+
+- **Not a diagnostic device.** No regulatory clearance of any kind. It must never be used to
+  start, stop or change treatment.
+- **Not a Holter replacement.** One lead, 30 minutes, one database.
+- **Not for paced rhythms or paced patients.** See the failure analysis; the runtime reliability
+  gate withholds a burden when it can demonstrate the measurement does not hold, but the gate
+  is a check, not a diagnosis.
+- **Not on leads it was not measured on.** The model saw MLII (falling back to channel 0 in the
+  four records without it). V1, patch leads and consumer devices are outside the evaluation.
+
+## Training and evaluation data
+
+MIT-BIH Arrhythmia Database v1.0.0 (PhysioNet, ODC-BY 1.0): 48 half-hour recordings, 47
+subjects, 360 Hz, beat annotations by two cardiologists with adjudication.
+
+| Split | Records | Beats | PVCs |
+|---|---|---|---|
+| Train | 17 DS1 records | 39,921 | — |
+| Validation (threshold only) | 106, 112, 116, 124, 201 | 10,469 | — |
+| Test (scored once) | 22 DS2 records | 49,225 | 3,182 (6.46 %) |
+
+Inter-patient split of de Chazal et al. (2004). Paced records 102/104/107/217 are excluded as in
+the AAMI convention. Fusion beats (`F`) are excluded from training and scoring. Record 202 shares
+a subject with training record 201; removing it leaves sensitivity 0.991 / PPV 0.791.
+
+## Measured performance (held-out DS2, 22 unseen patients)
+
+| Model | Sensitivity | PPV | F1 | Burden MAE |
+|---|---|---|---|---|
+| **gbdt_all** (shipped) | **0.991** | 0.788 | **0.878** | 1.83 pp |
+| logreg_all | 0.981 | 0.795 | 0.878 | 1.45 pp |
+
+95 % intervals for the shipped model (2,000 bootstrap resamples **over records**): sensitivity
+0.982–0.996, PPV 0.515–0.917, F1 0.678–0.953, burden MAE 0.70–3.43 pp. The PPV interval is wide
+because per-record PPV ranges from 0 to 1.
+
+QRS detection (our own implementation): sensitivity 0.9966 / PPV 0.9856 against the cardiologist
+marks over 48 records and 108,658 beats.
+
+Calibration, measured on the held-out records: Brier 0.0041 against 0.0605 for a
+constant-prevalence predictor; expected calibration error 0.25 pp. An isotonic map fitted on the
+five validation records made it worse (ECE 1.76 pp), and per-record calibration is not
+established. The score is not a probability of a patient-level event.
+
+## Failure modes
+
+| Failure | Evidence | Status |
+|---|---|---|
+| A record whose beat morphology changes mid-recording | Record 117: 0 % reference burden, ungated model 15 %, almost all of it from minutes 0–11 where the beats differ from the record's median beat. | The runtime gate detects the shift and withholds the burden. |
+| Paced / ventricular wide-complex rhythms | 50 %+ wide beats at a near-constant rate. | Reported as a suspicion, not withheld; the model under-represents paced beats. |
+| Artefact, clipping, flatline | Upload quality checks. | A hard failure refuses to score before inference. |
+| Detector misses | 0.34 % of beats, concentrated in artefact and pacing. | Misses propagate into the burden denominator. |
+| Small numbers of false positives on zero-PVC records | Seven DS2 records with 0 PVCs still show a non-zero burden. | Documented; a zero is not evidence of a zero. |
+
+## Ethical and deployment notes
+
+- False negatives hide a high burden in the patient who most needs follow-up; false positives
+  create anxiety, extra visits and, in the wrong hands, unnecessary antiarrhythmic therapy.
+- Every output is a research estimate and must be reviewed by a clinician.
+- MIT-BIH is 47 patients recorded 1975–1979, enriched for hard arrhythmias: a test bed, not a
+  population sample. No demographic subgroup analysis has been done.
+- No prospective deployment, no external cohort, no reader study.
+
+## Attribution
+
+Moody GB, Mark RG (2001), *The impact of the MIT-BIH Arrhythmia Database*, IEEE Eng Med Biol
+20(3):45–50; PhysioNet, ODC-BY 1.0. Pan J, Tompkins WJ (1985), *A real-time QRS detection
+algorithm*, IEEE TBME 32(3). de Chazal P, O'Dwyer M, Reilly RB (2004), *Automatic classification
+of heartbeats using ECG morphology and heartbeat interval features*, IEEE TBME 51(7).
+
+Code MIT. Data and derived figures under the ODC-BY 1.0 attribution requirement.

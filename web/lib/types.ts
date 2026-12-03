@@ -21,6 +21,54 @@ export interface Strip {
   beats: StripBeat[];
 }
 
+export interface BeatReason {
+  feature: string;
+  label: string;
+  value: number;
+  unit: string;
+  z: number;
+  direction: "higher" | "lower";
+}
+
+export interface ReliabilityGate {
+  id: string;
+  severity: "warn" | "block";
+  title: string;
+  detail: string;
+}
+
+export interface SignalQuality {
+  level: "ok" | "warn" | "bad";
+  flags: ReliabilityGate[];
+  metrics: {
+    flatlineS: number;
+    clippingPct: number;
+    spanMv: number;
+    humPct: number;
+    bpm: number | null;
+    nBeats: number;
+  };
+}
+
+export interface TemplateShift {
+  startMinute: number;
+  endMinute: number;
+  nMinutes: number;
+  beatShare: number;
+  templateCorr: number;
+  burdenInsidePct: number;
+  burdenOutsidePct: number;
+}
+
+export interface Reliability {
+  level: "ok" | "warn" | "poor";
+  scoring: "reported" | "refused";
+  gates: ReliabilityGate[];
+  templateShift: TemplateShift | null;
+  burdenCi95: [number, number] | null;
+  quality: SignalQuality | null;
+}
+
 export interface FlaggedBeat {
   t: number;
   p: number;
@@ -28,6 +76,7 @@ export interface FlaggedBeat {
   rrPrevMs: number | null;
   rrRatio: number | null;
   qrsMs: number | null;
+  reasons: BeatReason[];
 }
 
 export interface Analysis {
@@ -51,6 +100,7 @@ export interface Analysis {
   strip: Strip;
   flagged: FlaggedBeat[];
   flaggedTotal: number;
+  reliability: Reliability;
 }
 
 export interface ModelScores {

@@ -9,6 +9,10 @@ import type { Analysis } from "./types";
 export function analysisMarkdown(analysis: Analysis, generatedAt = new Date()): string {
   const lines: string[] = [];
   const push = (...rows: string[]) => lines.push(...rows);
+  const reliability = analysis.reliability;
+  const refused = reliability?.scoring === "refused";
+  const ci = reliability?.burdenCi95 ?? null;
+  const quality = reliability?.quality ?? null;
 
   push(
     `# PVC Scout — ${analysis.label}`,
@@ -24,14 +28,37 @@ export function analysisMarkdown(analysis: Analysis, generatedAt = new Date()): 
     `| Duration | ${clock(analysis.durationS)} |`,
     `| Beats analysed | ${analysis.nBeats.toLocaleString()} |`,
     `| Beats detected | ${analysis.beatsDetected.toLocaleString()} |`,
-    `| PVC burden · predicted | ${pct(analysis.burdenPredPct)} |`,
+    `| PVC burden · predicted | ${refused ? "withheld by the reliability gate" : pct(analysis.burdenPredPct)} |`,
+    `| PVC burden · 95% interval${refused ? " (of the withheld number)" : ""} | ${ci ? `${pct(ci[0])}–${pct(ci[1])}` : "not estimable (fewer than three minutes)"} |`,
     `| PVC burden · reference | ${analysis.burdenRefPct === null ? "not available (no annotations)" : pct(analysis.burdenRefPct)} |`,
-    `| Burden error vs reference | ${analysis.burdenRefPct === null ? "—" : `${signed((analysis.burdenPredPct ?? 0) - analysis.burdenRefPct)} pp`} |`,
+    `| Burden error vs reference | ${analysis.burdenRefPct === null || refused ? "—" : `${signed((analysis.burdenPredPct ?? 0) - analysis.burdenRefPct)} pp`} |`,
     `| Beats over threshold | ${analysis.beatsFlagged.toLocaleString()} |`,
+    `| Reliability | ${reliability ? `${reliability.level}${refused ? " — burden withheld" : ""}` : "not measured"} |`,
     `| Sensitivity | ${analysis.sensitivity === null ? "not measurable" : num(analysis.sensitivity, 3)} |`,
     `| PPV | ${analysis.ppv === null ? "not measurable" : num(analysis.ppv, 3)} |`,
     "",
   );
+
+  if (reliability && reliability.gates.length > 0) {
+    push(
+      "## Reliability gates",
+      "",
+      ...reliability.gates.map(
+        (gate) =>
+          `- **${gate.title}** (${gate.severity === "block" ? "withholds the burden" : "warning"}). ${gate.detail}`,
+      ),
+      "",
+    );
+  }
+
+  if (quality) {
+    push(
+      "## Signal quality",
+      "",
+      `Longest flat run ${quality.metrics.flatlineS} s · ${quality.metrics.clippingPct}% clipped · ${quality.metrics.spanMv} mV span · ${quality.metrics.humPct}% of energy at 50/60 Hz${quality.metrics.bpm === null ? "" : ` · ${quality.metrics.bpm} bpm`}.`,
+      "",
+    );
+  }
 
   if (analysis.detection) {
     push(
@@ -60,13 +87,15 @@ export function analysisMarkdown(analysis: Analysis, generatedAt = new Date()): 
     push(
       "## Highest-scoring flagged beats",
       "",
-      "| time (s) | score | reference | RR ratio | QRS (ms) |",
-      "| --- | --- | --- | --- | --- |",
+      "| time (s) | score | reference | RR ratio | QRS (ms) | what is unusual |",
+      "| --- | --- | --- | --- | --- | --- |",
       ...top.map(
         (beat) =>
           `| ${beat.t.toFixed(2)} | ${beat.p.toFixed(3)} | ${beat.ref ?? "—"} | ${
             beat.rrRatio === null ? "—" : beat.rrRatio.toFixed(2)
-          } | ${beat.qrsMs === null ? "—" : beat.qrsMs.toFixed(0)} |`,
+          } | ${beat.qrsMs === null ? "—" : beat.qrsMs.toFixed(0)} | ${beat.reasons
+            .map((reason) => reason.label)
+            .join(", ")} |`,
       ),
       "",
     );
@@ -77,7 +106,7 @@ export function analysisMarkdown(analysis: Analysis, generatedAt = new Date()): 
     "",
     "- Research prototype, not a medical device. Outputs are estimates for review, not a diagnosis.",
     "- Validated on MIT-BIH Arrhythmia (MLII lead, 360 Hz, 22 held-out patients). Performance on other leads, rhythms and populations is unknown.",
-    "- Paced rhythms are the documented failure mode: record 117 is fully paced and shows ~15% predicted burden against a 0% reference.",
+    "- A change of beat morphology mid-record is the documented failure: record 117 is labelled 0% burden and the ungated model predicts ~15%, which is why the runtime gate withholds it.",
     "- The threshold was tuned on the DS1 validation split. Moving it on these records is descriptive, not model selection.",
     "",
     "Figures come from `reports/` and the inference service; source and method are in the repository.",

@@ -334,7 +334,7 @@ export function CohortView() {
           <Card>
             <CardHead
               title="Operating point"
-              hint="Scores are not calibrated probabilities, so the usable range sits well below 0.5."
+              hint="On the held-out records the scores track observed frequency (ECE 0.25 pp), but the usable operating range still sits below 0.5: the cut is chosen for sensitivity, not at the probability of a clinical event."
             />
             <div className="space-y-4 p-4">
               <div>
@@ -551,7 +551,7 @@ export function CohortView() {
                             <ArrowRightIcon size={11} />
                           </Link>
                           {row.record === "117" ? (
-                            <span className="ml-2 text-[10px] text-amber">paced</span>
+                            <span className="ml-2 text-[10px] text-amber">gate refused</span>
                           ) : null}
                         </td>
                         <td className="tnum px-3 py-2 text-right font-mono text-ink-2">
@@ -587,8 +587,8 @@ export function CohortView() {
             <p className="flex items-start gap-1.5 border-t border-line px-4 py-2.5 text-[11px] leading-relaxed text-muted">
               <InfoIcon size={13} className="mt-0.5 shrink-0" />
               Records without reference PVCs (like 117) cannot measure sensitivity or PPV — the model
-              still flags beats, which is exactly the paced-rhythm failure documented on the method
-              page.
+              still flags beats there, which is the morphology-shift failure the runtime gate now
+              refuses to report, as documented on the method page.
             </p>
           </Card>
         </div>

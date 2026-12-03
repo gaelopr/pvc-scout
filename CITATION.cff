@@ -1,0 +1,60 @@
+cff-version: 1.2.0
+message: "If you use this software or its evaluation, cite the repository (and the dataset it is built on)."
+title: "PVC Scout: ventricular ectopic burden from a single-lead ECG"
+abstract: >-
+  A beat-level PVC detector and PVC-burden estimator over 20 timing and morphology
+  features, evaluated on 22 held-out MIT-BIH patients against clinical rules and
+  simpler models, with a Next.js interface and a FastAPI inference service.
+type: software
+license: MIT
+repository-code: "https://github.com/gaelopr/pvc-scout"
+url: "https://gaelopr.github.io/pvc-scout/"
+version: "0.1.0"
+date-released: "2026-12-03"
+keywords:
+  - electrocardiography
+  - premature ventricular contraction
+  - PVC burden
+  - MIT-BIH
+  - machine learning
+authors:
+  - family-names: "Opr"
+    given-names: "Gael"
+references:
+  - type: article
+    title: "The impact of the MIT-BIH Arrhythmia Database"
+    authors:
+      - family-names: "Moody"
+        given-names: "George B."
+      - family-names: "Mark"
+        given-names: "Roger G."
+    journal: "IEEE Engineering in Medicine and Biology Magazine"
+    volume: 20
+    issue: 3
+    start: 45
+    end: 50
+    year: 2001
+  - type: article
+    title: "A real-time QRS detection algorithm"
+    authors:
+      - family-names: "Pan"
+        given-names: "Jiapu"
+      - family-names: "Tompkins"
+        given-names: "Willis J."
+    journal: "IEEE Transactions on Biomedical Engineering"
+    volume: 32
+    issue: 3
+    year: 1985
+  - type: article
+    title: "Automatic classification of heartbeats using ECG morphology and heartbeat interval features"
+    authors:
+      - family-names: "de Chazal"
+        given-names: "Philip"
+      - family-names: "O'Dwyer"
+        given-names: "Maria"
+      - family-names: "Reilly"
+        given-names: "Richard B."
+    journal: "IEEE Transactions on Biomedical Engineering"
+    volume: 51
+    issue: 7
+    year: 2004

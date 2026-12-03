@@ -89,6 +89,37 @@ async function readJson<T>(response: Response): Promise<T> {
   return data as T;
 }
 
+/** What a free hosting instance answers while the container is still coming up. */
+const WAKE_STATUSES = new Set([502, 503, 504]);
+
+/**
+ * Retry an analysis across a cold start. The hosted instance sleeps after 15
+ * minutes idle, and the first request after that can fail or time out while the
+ * container boots; the same request succeeds a few seconds later.
+ */
+async function fetchWithWake(
+  input: string,
+  init: RequestInit,
+  onWake?: () => void,
+  attempts = 4,
+): Promise<Response> {
+  let lastError: unknown = new Error("The inference service did not answer.");
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    try {
+      const response = await fetch(input, init);
+      if (!WAKE_STATUSES.has(response.status)) return response;
+      lastError = new Error(`Request failed (${response.status}).`);
+    } catch (cause) {
+      lastError = cause;
+    }
+    if (attempt < attempts - 1) {
+      onWake?.();
+      await new Promise((resolve) => setTimeout(resolve, 4000 * (attempt + 1)));
+    }
+  }
+  throw lastError;
+}
+
 export function AnalysisProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { toast } = useToast();
@@ -103,6 +134,17 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
   const [source, setSource] = useState<Source>("record");
   const [threshold, setThresholdState] = useState(DEFAULT_THRESHOLD);
   const [tunedThreshold, setTunedThreshold] = useState(DEFAULT_THRESHOLD);
+
+  const wakeNotified = useRef(false);
+  const notifyWake = useCallback(() => {
+    if (wakeNotified.current) return;
+    wakeNotified.current = true;
+    toast("Waking the inference service", {
+      description:
+        "The free instance sleeps after 15 minutes idle and takes about a minute to wake. This run is retrying by itself.",
+      tone: "info",
+    });
+  }, [toast]);
 
   const [file, setFile] = useState<File | null>(null);
   const [fsInput, setFsInput] = useState(360);
@@ -252,11 +294,11 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
       setRunning(true);
       setError(null);
       try {
-        const response = await fetch("/api/analyze", {
+        const response = await fetchWithWake("/api/analyze", {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ record: id, threshold: cut }),
-        });
+        }, notifyWake);
         const data = await readJson<{
           analysis: Analysis;
           history: { saved: boolean; error?: string };
@@ -284,7 +326,7 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
         setRunning(false);
       }
     },
-    [applyAnalysis, record, refreshHistory, threshold, toast],
+    [applyAnalysis, notifyWake, record, refreshHistory, threshold, toast],
   );
 
   const runUpload = useCallback(async () => {
@@ -305,7 +347,7 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
       const data = await readJson<{
         analysis: Analysis;
         history: { saved: boolean; error?: string };
-      }>(await fetch("/api/analyze-upload", { method: "POST", body: form }));
+      }>(await fetchWithWake("/api/analyze-upload", { method: "POST", body: form }, notifyWake));
       applyAnalysis(data.analysis, data.history.saved);
       awardTask("upload");
       toast("Signal analysed", {
@@ -325,7 +367,7 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
       inFlight.current = false;
       setRunning(false);
     }
-  }, [applyAnalysis, file, fsInput, refreshHistory, threshold, toast, units]);
+  }, [applyAnalysis, file, fsInput, notifyWake, refreshHistory, threshold, toast, units]);
 
   const runFromQuery = useCallback(
     async (queryRecord: string, level?: number) => {

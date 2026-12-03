@@ -71,7 +71,7 @@ app/api/cohort/route.ts      POST a threshold; scores the whole held-out set
 app/api/history/route.ts     GET recent runs from Supabase
 components/app/              app shell, shared analysis state, command palette
 components/ui/               design-system primitives, icons, toasts
-components/analyse/          burden chart, ECG strip, flagged-beat table
+components/analyse/          burden chart, ECG strip, flagged-beat table, reliability banner
 components/views/            the six screens
 lib/                         types, formatting, Python client, report writer, Supabase helpers
 ```
@@ -83,6 +83,17 @@ lib/                         types, formatting, Python client, report writer, Su
 - Analyses live in one provider above the routes, so moving between pages does
   not re-run the pipeline. The last record and threshold are kept in
   `sessionStorage`, and `/analyse?record=117` is a direct link to a run.
+- **Reliability gates** are shown before the verdict. A morphology shift (a stretch
+  whose beats differ from the record's median beat while the model reads a much higher
+  burden there), a wide-and-regular rhythm or a failed upload quality check can withhold
+  the burden; the strip, timeline and flagged beats stay visible. Record 117 is the one
+  test record the gate refuses.
+- Every analysis carries a 95 % burden interval, bootstrapped over whole minutes rather
+  than beats (so within-minute clustering is preserved); a record shorter than three
+  minutes reports that no interval is estimable instead of inventing one.
+- The flagged-beat table has a "what is unusual" column: the top robust z-scores of that
+  beat against its own record, with direction. It is a description of the beat, not a
+  model attribution, and it exports with the CSV.
 - The burden chart and ECG strip are interactive: hover for per-minute values
   and per-beat probabilities; `←`/`→` step the 12-second window.
 - The flagged-beat table and the records table sort, filter, paginate and export
@@ -103,6 +114,9 @@ lib/                         types, formatting, Python client, report writer, Su
 - Toasts confirm every run, export and copy; skeletons cover the first load and
   every in-flight analysis; errors are shown inline with the reason from the
   Python service.
+- A cold hosted instance (the free plan sleeps after 15 minutes idle) is handled: the
+  analysis request is retried with backoff while a single toast explains the wake-up, and
+  the Python client's "not reachable" text differs between local development and production.
 
 ## Checks
 

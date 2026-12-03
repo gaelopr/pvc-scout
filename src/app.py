@@ -192,8 +192,10 @@ with st.sidebar:
 
     st.markdown("### Model")
     thr = st.slider("Decision threshold", 0.001, 0.99, THR_DEFAULT, step=0.001, format="%.4f",
-                    help="Defaults to the value tuned on 5 held-out DS1 records. Scores are not "
-                         "calibrated probabilities, so this sits far below 0.5 by construction.")
+                    help="Defaults to the value tuned on 5 held-out DS1 records. Scores track "
+                         "observed frequency on the held-out set (ECE 0.25 pp, see "
+                         "reports/calibration.json), but the cut is chosen for sensitivity, so it "
+                         "sits far below 0.5.")
     st.caption("Lower threshold → more beats flagged (higher sensitivity, lower PPV).")
 
 # --------------------------------------------------------------------------- #

@@ -32,8 +32,12 @@ async function describeError(response: Response): Promise<string> {
 }
 
 const NOT_RUNNING =
-  "The inference service is not reachable. Start it from the repository root with " +
-  "`python -m uvicorn api.main:app --host 127.0.0.1 --port 8000`.";
+  process.env.NODE_ENV === "production"
+    ? "The inference service did not answer in time. The free hosting instance wakes " +
+      "about a minute after being idle; the page retries by itself, so this usually " +
+      "resolves without a reload."
+    : "The inference service is not reachable. Start it from the repository root with " +
+      "`python -m uvicorn api.main:app --host 127.0.0.1 --port 8000`.";
 
 async function request<T>(path: string, init: RequestInit, timeoutMs: number): Promise<T> {
   // The API is only reachable on loopback, so this header is trustworthy: without

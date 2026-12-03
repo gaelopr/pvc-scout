@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { BurdenChart } from "../analyse/burden-chart";
 import { EcgStrip } from "../analyse/ecg-strip";
 import { FlaggedTable } from "../analyse/flagged-table";
+import { ReliabilityBanner } from "../analyse/reliability-banner";
 import { VerdictCard } from "../analyse/verdict-card";
 import { useAnalysis, STRIP_SPAN_S } from "../app/analysis-provider";
 import { useToast } from "../ui/toast";
@@ -375,9 +376,10 @@ export function AnalyserView() {
                   <span>
                     {record === "117" ? (
                       <>
-                        <strong className="font-semibold">Paced rhythm.</strong> Cardiologists
-                        labelled 0 PVCs; the model reports ~15%. This is the documented failure
-                        mode, included on purpose.
+                        <strong className="font-semibold">Morphology change mid-record.</strong>{" "}
+                        Cardiologists labelled 0 PVCs; the ungated model reads ~15% from minutes
+                        0–11, where the beat shape differs from the rest. The reliability gate
+                        refuses the estimate — this is the documented failure, included on purpose.
                       </>
                     ) : record === "200" ? (
                       <>
@@ -399,7 +401,7 @@ export function AnalyserView() {
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-1.5 text-[12px] font-medium text-ink-2">
                     Decision threshold
-                    <Hint label="Lower thresholds flag more beats (higher sensitivity, lower PPV). Scores are not calibrated probabilities, so the tuned value sits far below 0.5." />
+                    <Hint label="Lower thresholds flag more beats (higher sensitivity, lower PPV). The scores track observed frequency on held-out data (ECE 0.25 pp), but the cut sits far below 0.5 because it is chosen for sensitivity." />
                   </span>
                   <span className="tnum font-mono text-[12.5px] font-semibold text-ink">
                     {threshold.toFixed(4)}
@@ -589,6 +591,10 @@ export function AnalyserView() {
                 </span>
               </div>
 
+              {analysis.reliability ? (
+                <ReliabilityBanner reliability={analysis.reliability} />
+              ) : null}
+
               <VerdictCard />
 
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -601,8 +607,14 @@ export function AnalyserView() {
                   label="PVC burden · predicted"
                   value={pct(analysis.burdenPredPct)}
                   tone="accent"
-                  sub={`${plural(analysis.beatsFlagged, "beat")} over the threshold`}
-                  hint="Share of detected beats classified as ventricular ectopic."
+                  sub={
+                    analysis.reliability?.burdenCi95
+                      ? `${plural(analysis.beatsFlagged, "beat")} over the threshold · 95% interval ${pct(
+                          analysis.reliability.burdenCi95[0],
+                        )}–${pct(analysis.reliability.burdenCi95[1])}`
+                      : `${plural(analysis.beatsFlagged, "beat")} over the threshold`
+                  }
+                  hint="Share of detected beats classified as ventricular ectopic. The interval resamples whole minutes, so within-minute clustering is preserved."
                 />
                 {analysis.burdenRefPct !== null ? (
                   <Stat

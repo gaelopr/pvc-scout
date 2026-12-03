@@ -1,0 +1,23 @@
+{
+  "measured_at": "2026-12-03T19:02:23+00:00",
+  "target": "https://pvc-scout-tech.onrender.com",
+  "records": [
+    "200",
+    "100",
+    "105",
+    "113",
+    "121"
+  ],
+  "runs": 5,
+  "note": "Each timed run analyses a different record; repeating one would hit the service cache.",
+  "cold_start_s": 0.25,
+  "records_endpoint_s": 0.222,
+  "analyze_s": {
+    "p50": 23.377,
+    "p95": 33.616,
+    "mean": 22.133,
+    "min": 0.519,
+    "max": 33.616
+  },
+  "upload_60s_s": "not measured"
+}

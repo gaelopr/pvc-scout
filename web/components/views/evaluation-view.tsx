@@ -250,7 +250,8 @@ export function EvaluationView() {
             </tbody>
           </table>
           <p className="border-t border-line px-5 py-3 text-[11.5px] leading-relaxed text-muted">
-            Record 117 is fully paced: 15% invented on a 0% record. Click any row to inspect it.
+            Record 117 changes beat morphology mid-record: the ungated model reads 15% on a 0%
+            record, and the runtime gate withholds that number. Click any row to inspect it.
           </p>
         </Card>
       </div>

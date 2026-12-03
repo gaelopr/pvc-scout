@@ -22,6 +22,18 @@ morphology features, and classifies ventricular ectopic beats with gradient boos
 reports PVC burden (%) and lists the beats that drove the estimate, so a reviewer sees
 *why* the number is what it is.
 
+## What it refuses to report
+
+A classifier always returns a number, so the interface decides when not to show one. Three
+checks run on every analysis: a **morphology shift** (a contiguous stretch whose beat shape
+differs from the record's median beat while the model reads a much higher burden there), a
+**wide-and-regular** suspicion of a paced or ventricular rhythm, and, for uploads, **signal
+quality** (flatline, saturation, hum, amplitude, rate) which refuses to score before inference.
+Each analysis carries a **95 % burden interval** bootstrapped over minutes, and each flagged beat
+lists what is unusual about it against its own record. When a gate blocks, the burden is withheld
+and the strip, the timeline and the flagged beats stay on screen. All 22 test records were run
+through the gates: only record 117 is withheld.
+
 ## Method
 
 1. 60 Hz notch + 0.5–40 Hz zero-phase band-pass (SciPy SOS filtering).
@@ -91,17 +103,24 @@ start, stop or change treatment. Not a diagnostic device; no regulatory clearanc
 
 ## Limitations (and where this stops being useful)
 
-* **Paced rhythms break it.** Record 117 (fully paced, 0.0% reference PVC burden) is
-  predicted at **15.1%**; record 222 (0.0%) at 4.1%; record 105 (1.6%) at 9.3%. Paced and
-  multiform beats look ventricular, and the model has almost no paced beats in training.
-  Any deployment must detect pacing first and refuse to score — this version does not.
+* **A change of beat morphology mid-record breaks it.** Record 117 (0.0% reference PVC burden)
+  is predicted at **15.1%**, almost all of it from minutes 0–11 where the beats differ from the
+  record's median beat (template correlation 0.31 against 0.98 elsewhere). The runtime gate
+  detects that shift and withholds the burden; the stored 15.1% stays in the per-record table as
+  the ungated evidence. Record 222 (0.0%) is predicted at 4.1%, record 105 (1.6%) at 9.3%.
+  Paced rhythms, which this model barely saw in training, are only reported as a suspicion —
+  a paced recording is a case for a human.
 * **Single lead, one database.** MLII only (V1 carries bundle-branch information). MIT-BIH
   is 47 patients recorded 1975–1979, enriched for hard arrhythmias: a test bed, not a
   population sample. Four records lack MLII and fall back to channel 0.
 * **Fusion beats (`F`)** are excluded rather than modelled; they are the least reproducible
   label in the database.
-* **Probabilities are not calibrated.** The operating threshold is 0.015 because of balanced
-  class weights; only the ranking is meaningful.
+* **Calibration was measured, and the old caveat was too pessimistic.** On the held-out records
+  the scores track observed frequency (Brier 0.0041 vs 0.0605 for a constant-prevalence
+  predictor, ECE 0.25 pp; `reports/calibration.json`, `src/calibrate.py`). Fitting isotonic
+  regression on the five validation records made it worse (ECE 1.76 pp), so it is not shipped.
+  The 0.015 threshold is still an operating point chosen for sensitivity, not a clinical
+  probability, and per-record calibration is not established.
 * **No external validation** on PTB-XL/CPSC, no prospective deployment, no subgroup analysis.
 * **Burden is conditional on beat detection** (denominator: labelled detected beats), which
   slightly flatters burden accuracy.
@@ -112,11 +131,18 @@ start, stop or change treatment. Not a diagnostic device; no regulatory clearanc
 1. External validation on PTB-XL and CPSC-2021, including age/sex subgroups.
 2. A paced-beat class plus a "refuse to score" path (the 117 failure is an architecture
    problem, not a tuning problem).
-3. Probability calibration (isotonic, held-out split) so the threshold is a clinical choice.
+3. Per-site calibration with enough beats to fit it — the five-record attempt is implemented in
+   `src/calibrate.py` and made the scores worse, which is itself a result worth keeping.
 4. Two-lead morphology and a beat-sequence model, so bigeminy/trigeminy patterns are
    representable.
 5. A reader study: does a flagged-minutes view get a tech to the reference burden faster
    than a full Holter read?
+
+## Model card and citation
+
+[`MODEL_CARD.md`](MODEL_CARD.md) is the one-page version for a reviewer: intended use, data,
+metrics, failure modes and what the model must not be used for. [`CITATION.cff`](CITATION.cff)
+makes the repository citable (a Zenodo DOI can be minted from the same metadata at release).
 
 ## Attribution
 
@@ -143,8 +169,10 @@ attention: triage by predicted burden, review flagged minutes instead of 100,000
 
 **What adoption would require, in order.** A pacing/artifact gate that refuses to score (the
 117 failure is disqualifying for clinical use as it stands), probability calibration per site,
-external validation on a second cohort, and a reader study showing a tech reaches the same
-burden from flagged minutes faster than from a full read.
+external validation on a second cohort, per-site calibration with an adequate set, and a reader
+study showing a tech reaches the same burden from flagged minutes faster than from a full read.
+The reliability gate (morphology shift, wide-and-regular, upload quality) is the first item of
+that list already shipped: it withholds the documented failure instead of reporting 15%.
 
 **Evidence of demand: none yet.** No interviews, no pilot, no letters of intent. What exists is
 a quantified bottleneck (backlogged reads, clinics with no reader) and a working, evaluated

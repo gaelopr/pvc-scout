@@ -14,11 +14,20 @@ function isPvc(beat: FlaggedBeat): boolean {
 }
 
 function downloadCsv(rows: FlaggedBeat[], filename: string) {
-  const header = "time_s,probability,reference,rr_prev_ms,rr_ratio_prev,qrs_width_ms";
+  const header =
+    "time_s,probability,reference,rr_prev_ms,rr_ratio_prev,qrs_width_ms,what_is_unusual";
   const lines = rows.map((beat) =>
-    [beat.t, beat.p, beat.ref ?? "", beat.rrPrevMs ?? "", beat.rrRatio ?? "", beat.qrsMs ?? ""].join(
-      ",",
-    ),
+    [
+      beat.t,
+      beat.p,
+      beat.ref ?? "",
+      beat.rrPrevMs ?? "",
+      beat.rrRatio ?? "",
+      beat.qrsMs ?? "",
+      `"${beat.reasons
+        .map((reason) => `${reason.label} ${reason.direction}`)
+        .join("; ")}"`,
+    ].join(","),
   );
   const blob = new Blob([[header, ...lines].join("\n")], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
@@ -153,6 +162,7 @@ export function FlaggedTable({
                 <tr>
                   {header("Time", "t")}
                   <th className="px-3 py-2 text-right font-medium">Probability</th>
+                  <th className="px-3 py-2 text-left font-medium">What is unusual</th>
                   <th className="px-3 py-2 text-left font-medium">Reference</th>
                   <th className="px-3 py-2 text-right font-medium">RR prev</th>
                   <th className="px-3 py-2 text-right font-medium">RR / median</th>
@@ -170,6 +180,19 @@ export function FlaggedTable({
                     </td>
                     <td className="tnum px-3 py-1.5 text-right font-mono text-[12px]">
                       {beat.p.toFixed(3)}
+                    </td>
+                    <td className="px-3 py-1.5 text-[11px] text-muted">
+                      <span
+                        className="line-clamp-1"
+                        title={beat.reasons.map((reason) => reason.label).join(" · ")}
+                      >
+                        {beat.reasons.length === 0
+                          ? "—"
+                          : beat.reasons
+                              .slice(0, 2)
+                              .map((reason) => reason.label)
+                              .join(" · ")}
+                      </span>
                     </td>
                     <td className="px-3 py-1.5">
                       {beat.ref ? (

@@ -29,8 +29,8 @@ const STEPS = [
 
 const LIMITS = [
   "Single lead, one database. MLII only; MIT-BIH is 47 patients recorded 1975–1979, deliberately enriched for hard arrhythmias — a test bed, not a population sample.",
-  "Paced rhythms and fusion beats break it: record 117 is scored at 0% burden and predicted at 15%.",
-  "Scores are not calibrated probabilities. The threshold sits at 0.015 because the classifier is trained with balanced class weights; only the ranking is meaningful.",
+  "A change of beat morphology mid-record breaks the single-record template: record 117 is labelled 0% burden and the ungated model predicts 15%, so the runtime gate withholds that number.",
+  "Scores are close to calibrated in aggregate on the held-out records (Brier 0.0041, ECE 0.25 pp, see reports/calibration.json), but an isotonic map fitted on the five validation records made it worse, per-record calibration is not established, and the 0.015 cut is an operating point chosen for sensitivity rather than a probability of a clinical event.",
   "No external validation, no prospective deployment, no demographic subgroup analysis.",
   "0.34% of beats are missed, concentrated in artefact and pacing; misses propagate into the burden estimate.",
   "Burden is conditional on detection (denominator = labelled detected beats), which flatters burden accuracy slightly.",
@@ -122,7 +122,8 @@ export function MethodView() {
           <p className="px-5 py-4 text-[12.5px] leading-relaxed text-ink-2">
             A false negative hides a high burden in the patient who most needs follow-up; a false
             positive causes anxiety, extra visits and possibly an unnecessary antiarrhythmic. The
-            dangerous failure is the paced-rhythm case. This is a research estimate: it must be
+            dangerous failure is a rhythm the model misreads (record 117: 0% reference, 15%
+            predicted, withheld by the gate). This is a research estimate: it must be
             reviewed by a clinician and must never start, stop or change treatment.
           </p>
         </Section>

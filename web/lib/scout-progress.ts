@@ -7,7 +7,7 @@
 export const SCOUT_TASKS = [
   { id: "first-run", label: "Run a held-out record", points: 20, hint: "Any of the 22 test patients." },
   { id: "upload", label: "Analyse your own ECG", points: 25, hint: "Bring a CSV or TXT single lead." },
-  { id: "failure-case", label: "Open the paced failure", points: 20, hint: "Record 117, the documented miss." },
+  { id: "failure-case", label: "Open the refused record", points: 20, hint: "Record 117, the documented miss the gate withholds." },
   { id: "inspect-strip", label: "Inspect the signal", points: 15, hint: "Step the strip or jump to a minute." },
   { id: "tune-threshold", label: "Tune the threshold", points: 10, hint: "Move the decision boundary and re-run." },
   { id: "export-report", label: "Export a report", points: 10, hint: "Download the Markdown reading." },

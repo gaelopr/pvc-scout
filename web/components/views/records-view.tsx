@@ -295,7 +295,7 @@ export function RecordsView() {
 
                 <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-3">
                   {row.record === "117" ? (
-                    <Badge tone="warn">paced · read with care</Badge>
+                    <Badge tone="warn">gate · refused</Badge>
                   ) : null}
                   {row.record === "200" ? <Badge tone="accent">bigeminy</Badge> : null}
                   <span className="ml-auto inline-flex items-center gap-1 text-[11.5px] font-medium text-accent">

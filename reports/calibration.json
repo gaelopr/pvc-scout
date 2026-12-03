@@ -1,0 +1,166 @@
+{
+  "protocol": {
+    "fit": "isotonic regression on the 5 DS1 validation records",
+    "evaluated": "22 held-out DS2 records, never seen by the map",
+    "caveat": "The five validation records also chose the decision threshold, so the fitted map is mildly optimistic. The ranking is unchanged: isotonic regression is monotone, so sensitivity/PPV/F1 at a fixed quantile cut do not move.",
+    "n_val_beats": 10469,
+    "n_test_beats": 49225,
+    "prevalence_test_pct": 6.46,
+    "shipped_threshold": 0.01517,
+    "calibrated_at_shipped_threshold": 0.7727
+  },
+  "test": {
+    "brier_raw": 0.0041,
+    "brier_calibrated": 0.0138,
+    "ece_raw": 0.0025,
+    "ece_calibrated": 0.0176,
+    "mean_score_raw": 0.0659,
+    "mean_score_calibrated": 0.0817,
+    "reliability_raw": [
+      {
+        "lo": 0.0,
+        "hi": 0.1,
+        "n": 45777,
+        "predicted": 0.0006,
+        "observed": 0.0012
+      },
+      {
+        "lo": 0.1,
+        "hi": 0.2,
+        "n": 110,
+        "predicted": 0.1443,
+        "observed": 0.0727
+      },
+      {
+        "lo": 0.2,
+        "hi": 0.3,
+        "n": 47,
+        "predicted": 0.2533,
+        "observed": 0.3191
+      },
+      {
+        "lo": 0.3,
+        "hi": 0.4,
+        "n": 25,
+        "predicted": 0.3473,
+        "observed": 0.28
+      },
+      {
+        "lo": 0.4,
+        "hi": 0.5,
+        "n": 28,
+        "predicted": 0.4499,
+        "observed": 0.4643
+      },
+      {
+        "lo": 0.5,
+        "hi": 0.6,
+        "n": 31,
+        "predicted": 0.551,
+        "observed": 0.3548
+      },
+      {
+        "lo": 0.6,
+        "hi": 0.7,
+        "n": 45,
+        "predicted": 0.654,
+        "observed": 0.6
+      },
+      {
+        "lo": 0.7,
+        "hi": 0.8,
+        "n": 52,
+        "predicted": 0.7502,
+        "observed": 0.6154
+      },
+      {
+        "lo": 0.8,
+        "hi": 0.9,
+        "n": 81,
+        "predicted": 0.8535,
+        "observed": 0.7654
+      },
+      {
+        "lo": 0.9,
+        "hi": 1.0,
+        "n": 3029,
+        "predicted": 0.9947,
+        "observed": 0.9746
+      }
+    ],
+    "reliability_calibrated": [
+      {
+        "lo": 0.0,
+        "hi": 0.1,
+        "n": 44602,
+        "predicted": 0.0,
+        "observed": 0.0003
+      },
+      {
+        "lo": 0.1,
+        "hi": 0.2,
+        "n": 23,
+        "predicted": 0.1533,
+        "observed": 0.0
+      },
+      {
+        "lo": 0.2,
+        "hi": 0.3,
+        "n": 249,
+        "predicted": 0.2498,
+        "observed": 0.0241
+      },
+      {
+        "lo": 0.3,
+        "hi": 0.4,
+        "n": 284,
+        "predicted": 0.3339,
+        "observed": 0.0211
+      },
+      {
+        "lo": 0.4,
+        "hi": 0.5,
+        "n": 10,
+        "predicted": 0.4567,
+        "observed": 0.0
+      },
+      {
+        "lo": 0.5,
+        "hi": 0.6,
+        "n": 19,
+        "predicted": 0.5068,
+        "observed": 0.0
+      },
+      {
+        "lo": 0.6,
+        "hi": 0.7,
+        "n": 1,
+        "predicted": 0.6329,
+        "observed": 0.0
+      },
+      {
+        "lo": 0.7,
+        "hi": 0.8,
+        "n": 435,
+        "predicted": 0.7727,
+        "observed": 0.0414
+      },
+      {
+        "lo": 0.8,
+        "hi": 0.9,
+        "n": 512,
+        "predicted": 0.8529,
+        "observed": 0.2676
+      },
+      {
+        "lo": 0.9,
+        "hi": 1.0,
+        "n": 3090,
+        "predicted": 0.9939,
+        "observed": 0.9709
+      }
+    ],
+    "brier_constant_prevalence": 0.0605
+  },
+  "reading": "On 22 held-out patients the raw scores already track observed frequency (ECE 0.25 pp, Brier 0.0041 against 0.0605 for a constant-prevalence predictor), so the old 'scores are not calibrated' caveat overstated the problem in aggregate. An isotonic map fitted on the five validation records made it worse (ECE 1.76 pp, Brier 0.0138): 10,469 validation beats are not enough to fit a map, and the tails carry few beats. What remains true is that the operating point 0.015 was chosen for sensitivity, that per-record calibration is not established, and that the score is not a probability of a patient-level event."
+}

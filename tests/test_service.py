@@ -143,6 +143,78 @@ def test_upload_validation():
         service.analyze_upload(b"header\nnot,a,number\n", 360, "mV", 0.02)
 
 
+def test_reliability_gate_withholds_the_morphology_shift_record():
+    payload = service.analyze_record("117", service.default_threshold())
+    reliability = payload["reliability"]
+
+    assert reliability["scoring"] == "refused"
+    assert payload["burdenPredPct"] is None, "a blocked gate must not ship a burden"
+    assert [gate["id"] for gate in reliability["gates"]] == ["template_shift"]
+    assert reliability["gates"][0]["severity"] == "block"
+    # The evidence stays on screen: the run is refused, not hidden.
+    assert payload["flaggedTotal"] > 0
+    assert payload["timeline"]
+    assert payload["strip"]["signal"]
+    # The stored evaluation keeps the ungated number, which is the point of the gate.
+    assert payload["burdenRefPct"] == 0.0
+    shift = reliability["templateShift"]
+    assert shift["templateCorr"] < 0.7
+    assert shift["burdenInsidePct"] > shift["burdenOutsidePct"]
+
+
+def test_reliability_gate_lets_a_normal_record_through():
+    payload = service.analyze_record("200", service.default_threshold())
+    reliability = payload["reliability"]
+
+    assert reliability["scoring"] == "reported"
+    assert reliability["level"] == "ok"
+    assert reliability["gates"] == []
+    low, high = reliability["burdenCi95"]
+    assert low < payload["burdenPredPct"] < high
+    assert 0.0 <= low and high <= 100.0
+    # No reference labels means no burden interval, but records always have one.
+    assert payload["flagged"][0]["reasons"]
+
+
+def test_every_flagged_beat_explains_itself():
+    payload = service.analyze_record("200", service.default_threshold())
+
+    assert payload["flagged"]
+    for beat in payload["flagged"][:200]:
+        assert 1 <= len(beat["reasons"]) <= 3
+        for reason in beat["reasons"]:
+            assert reason["label"]
+            assert reason["feature"] in {
+                "rr_ratio_prev", "qrs_width_ms", "template_corr", "qrs_amp_mv",
+                "hf_lf_energy_ratio", "seg_skew", "rr_local_cv",
+            }
+            assert reason["direction"] in {"higher", "lower"}
+
+
+def test_signal_quality_flags_a_flat_and_a_saturated_signal():
+    import numpy as np
+
+    from api.reliability import signal_quality
+
+    flat = signal_quality(np.zeros(3600), 360, np.array([100, 500, 900]))
+    assert flat["level"] == "bad"
+    assert {flag["id"] for flag in flat["flags"]} >= {"flatline", "amplitude"}
+
+    wave = np.clip(np.sin(np.arange(36000) / 9.0), -0.5, 0.5)
+    clipped = signal_quality(wave, 360, np.array([100, 500, 900]))
+    assert "clipping" in {flag["id"] for flag in clipped["flags"]}
+
+
+def test_short_upload_has_no_fabricated_interval(csv_slice):
+    payload = service.analyze_upload(csv_slice, 360, "mV", service.default_threshold())
+    reliability = payload["reliability"]
+
+    assert reliability["scoring"] == "reported"
+    assert reliability["quality"]["level"] in {"ok", "warn"}
+    # 60 s is one minute: too few units to bootstrap an interval, so it says so.
+    assert reliability["burdenCi95"] is None
+
+
 def test_numbers_sent_to_the_client_are_finite():
     payload = service.analyze_record("117", service.default_threshold())
 
