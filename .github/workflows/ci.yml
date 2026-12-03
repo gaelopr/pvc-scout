@@ -29,5 +29,8 @@ jobs:
           cache: "npm"
           cache-dependency-path: web/package-lock.json
       - run: cd web && npm ci
+      # next-env.d.ts and .next/types are generated and gitignored, so a fresh
+      # checkout has no Next types until this runs; tsc fails without them.
+      - run: cd web && npx next typegen
       - run: cd web && npx tsc --noEmit
       - run: cd web && npm run build
