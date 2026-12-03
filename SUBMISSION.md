@@ -123,7 +123,9 @@ start, stop or change treatment. Not a diagnostic device; no regulatory clearanc
 MIT-BIH Arrhythmia Database v1.0.0, Moody & Mark 2001, PhysioNet, ODC-BY 1.0 (data and
 cardiologist reference labels). Pan & Tompkins 1985 (QRS detection algorithm,
 re-implemented). de Chazal et al. 2004 (inter-patient DS1/DS2 split). NumPy, SciPy,
-scikit-learn, wfdb, pandas, Matplotlib, Streamlit, joblib. **AI tools:** written with Freebuff
+scikit-learn, wfdb, pandas, Matplotlib, Streamlit, joblib; FastAPI and uvicorn (inference
+service); Next.js 16, React 19, Tailwind CSS 4, `@supabase/supabase-js` (optional history)
+and Playwright (end-to-end tests) for the web app. **AI tools:** written with Freebuff
 (the Codebuff coding agent), which drafted the code, the evaluation harness, the README, this
 description and the demo voiceover script from the author's specification; the author chose the
 task, protocol, baselines and thresholds, ran the pipeline, and reviewed the outputs. All
