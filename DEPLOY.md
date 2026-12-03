@@ -58,7 +58,7 @@ ls -la artifacts/model.joblib   # ~1.1 MB, not a 130-byte pointer
 One command after `gcloud auth login`:
 
 ```bash
-PROJECT_ID=your-project-id ./deploy/cloudrun.sh
+PROJECT_ID=your-project-id bash deploy/cloudrun.sh
 ```
 
 The script enables the APIs, creates the Artifact Registry repository if needed, builds
