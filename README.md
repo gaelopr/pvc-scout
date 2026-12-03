@@ -295,6 +295,13 @@ diagnostic device and has no regulatory clearance.
 5. Prospective reader study: does a flagged-minutes view change how fast a tech reaches the
    same PVC burden as a full Holter read?
 
+## Deploy it yourself
+
+The repository ships a single image that serves the UI and the inference service on one
+public port: [`deploy/Dockerfile`](deploy/Dockerfile), with Cloud Run and Render paths
+documented in [`DEPLOY.md`](DEPLOY.md). No credentials live in the image, and the
+inference service is never published directly.
+
 ## Repository layout
 
 ```

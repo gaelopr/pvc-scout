@@ -2,6 +2,8 @@
  * Server-side client for the Python inference service (api/main.py).
  * Route handlers proxy through this so the browser only ever talks to Next.js.
  */
+import { headers as incomingHeaders } from "next/headers";
+
 const BASE = process.env.PY_API_URL ?? "http://127.0.0.1:8000";
 
 export class ApiError extends Error {
@@ -34,10 +36,18 @@ const NOT_RUNNING =
   "`python -m uvicorn api.main:app --host 127.0.0.1 --port 8000`.";
 
 async function request<T>(path: string, init: RequestInit, timeoutMs: number): Promise<T> {
+  // The API is only reachable on loopback, so this header is trustworthy: without
+  // it every visitor would share the server's address in the per-client rate
+  // limiter. Present only when the API opts in (PVC_TRUST_PROXY=1).
+  const forwarded = (await incomingHeaders()).get("x-forwarded-for");
+  const requestHeaders = new Headers(init.headers);
+  if (forwarded) requestHeaders.set("x-forwarded-for", forwarded);
+
   let response: Response;
   try {
     response = await fetch(`${BASE}${path}`, {
       ...init,
+      headers: requestHeaders,
       cache: "no-store",
       signal: AbortSignal.timeout(timeoutMs),
     });

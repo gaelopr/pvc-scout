@@ -56,6 +56,11 @@ app.add_middleware(
 # Paths that cost real CPU or read a file from disk.
 PROTECTED_PATHS = {"/analyze", "/analyze-upload", "/cohort", "/strip"}
 
+# When the service is reachable only through the Next.js proxy on loopback, the
+# real client address arrives in X-Forwarded-For. Never enable this on a service
+# that is directly exposed, where the header could be spoofed.
+TRUST_PROXY = os.environ.get("PVC_TRUST_PROXY", "0") == "1"
+
 
 class RecordRequest(BaseModel):
     record: str = Field(..., min_length=3, max_length=3, pattern=r"^\d{3}$",
@@ -97,6 +102,9 @@ def _translate(exc: Exception) -> HTTPException:
 async def rate_limit_requests(request: Request, call_next):
     if request.url.path in PROTECTED_PATHS:
         client = request.client.host if request.client else "unknown"
+        if TRUST_PROXY:
+            forwarded = request.headers.get("x-forwarded-for", "")
+            client = forwarded.split(",")[0].strip() or client
         allowed, retry_after = limiter.allow(client)
         if not allowed:
             return JSONResponse(

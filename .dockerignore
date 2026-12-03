@@ -16,4 +16,7 @@ web/node_modules
 web/.env.local
 web/.env*.local
 web/tsconfig.tsbuildinfo
-demo/*.mp4
+demo
+.cloud-attachments
+.pytest_cache
+web/e2e
