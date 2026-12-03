@@ -207,6 +207,10 @@ failure case, record 117 → Evaluation → Method & limitations):
 
 Screenshots of the same screens are in `assets/screenshots/` and shown in the README.
 
+The narration script for the current cut — the gate on record 117, the 48-record audit and the
+95 % interval — is [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md), with every spoken number tied to the file
+that produces it.
+
 ## Running it
 
 ```bash
