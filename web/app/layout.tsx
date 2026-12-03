@@ -1,6 +1,7 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import { AppShell } from "@/components/app/app-shell";
+import { ServiceWorkerRegister } from "@/components/app/sw-register";
 import { ToastProvider } from "@/components/ui/toast";
 import "./globals.css";
 
@@ -16,6 +17,17 @@ const mono = JetBrains_Mono({
   display: "swap",
 });
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#0d7a72" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a625c" },
+  ],
+};
+
 export const metadata: Metadata = {
   title: {
     default: "PVC Scout — ventricular ectopic burden from one ECG lead",
@@ -23,7 +35,17 @@ export const metadata: Metadata = {
   },
   description:
     "Detect ventricular ectopic beats and estimate PVC burden from a single-lead ECG, with the held-out evaluation alongside every number.",
-  icons: [{ url: "/logo-mark.png", type: "image/png", sizes: "512x512" }],
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "PVC Scout",
+  },
+  icons: [
+    { url: "/logo-mark.png", type: "image/png", sizes: "192x192" },
+    { url: "/logo-mark.png", type: "image/png", sizes: "512x512" },
+    { url: "/logo-mark.png", rel: "apple-touch-icon" },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -33,6 +55,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ToastProvider>
           <AppShell>{children}</AppShell>
         </ToastProvider>
+        <ServiceWorkerRegister />
       </body>
     </html>
   );

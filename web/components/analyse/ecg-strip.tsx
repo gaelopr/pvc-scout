@@ -117,7 +117,7 @@ export function EcgStrip({
       <div className="relative px-2 pt-2">
         <svg
           viewBox={`0 0 ${W} ${H}`}
-          className="h-auto w-full touch-none"
+          className="h-auto w-full touch-pan-y"
           role="img"
           aria-label={`Filtered ECG from ${clock(strip.startS)} to ${clock(strip.startS + strip.spanS)} with ${strip.beats.length} beats marked`}
           onPointerLeave={() => setHover(null)}
