@@ -54,7 +54,13 @@ export function BurdenChart({
     1,
   )},${sy(0).toFixed(1)} Z`;
   const yTicks = [0, yMax / 2, yMax];
-  const xTicks = [0, 0.25, 0.5, 0.75, 1].map((fraction) => xMin + fraction * (xMax - xMin));
+  const xSpan = xMax - xMin;
+  const xTicks =
+    xSpan === 0 ? [xMin] : [0, 0.25, 0.5, 0.75, 1].map((fraction) => xMin + fraction * xSpan);
+  // Short uploads span seconds, not minutes: label them that way so five ticks
+  // never collapse into the same "0 min".
+  const xLabel = (t: number) =>
+    xSpan > 0 && xSpan < 5 ? `${Math.round(t * 60)} s` : `${Math.round(t)} min`;
   const active = hover !== null ? points[hover] : null;
 
   const pickIndex = (clientX: number) => {
@@ -127,11 +133,19 @@ export function BurdenChart({
             key={`x-${index}`}
             x={sx(tick)}
             y={H - 9}
-            textAnchor={index === 0 ? "start" : index === xTicks.length - 1 ? "end" : "middle"}
+            textAnchor={
+              xTicks.length === 1
+                ? "middle"
+                : index === 0
+                  ? "start"
+                  : index === xTicks.length - 1
+                    ? "end"
+                    : "middle"
+            }
             fontSize={10}
             fill="#98a2b3"
           >
-            {tick.toFixed(0)} min
+            {xLabel(tick)}
           </text>
         ))}
       </svg>

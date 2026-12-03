@@ -34,7 +34,7 @@ import {
   Skeleton,
   Tooltip,
 } from "../ui/primitives";
-import { pct, num, signed, clock } from "@/lib/format";
+import { pct, num, signed, clock, plural } from "@/lib/format";
 import { analysisMarkdown, downloadText } from "@/lib/report";
 import { awardTask } from "@/lib/scout-progress";
 
@@ -601,7 +601,7 @@ export function AnalyserView() {
                   label="PVC burden · predicted"
                   value={pct(analysis.burdenPredPct)}
                   tone="accent"
-                  sub={`${analysis.beatsFlagged.toLocaleString()} beats over the threshold`}
+                  sub={`${plural(analysis.beatsFlagged, "beat")} over the threshold`}
                   hint="Share of detected beats classified as ventricular ectopic."
                 />
                 {analysis.burdenRefPct !== null ? (
@@ -654,7 +654,7 @@ export function AnalyserView() {
               <Card>
                 <CardHead
                   title="PVC burden per minute"
-                  hint={`${analysis.timeline.length} minutes with beats · threshold ${analysis.threshold.toFixed(4)}`}
+                  hint={`${plural(analysis.timeline.length, "minute")} with beats · threshold ${analysis.threshold.toFixed(4)}`}
                   right={
                     <Tooltip content="Computed live from the classifier's per-beat probabilities, binned by minute.">
                       <span className="cursor-help text-[11px] text-faint">how it is computed</span>

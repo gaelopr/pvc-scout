@@ -1,4 +1,4 @@
-import { clock, num, pct, signed } from "./format";
+import { clock, num, pct, plural, signed } from "./format";
 import type { Analysis } from "./types";
 
 /**
@@ -26,7 +26,7 @@ export function analysisMarkdown(analysis: Analysis, generatedAt = new Date()): 
     `| Beats detected | ${analysis.beatsDetected.toLocaleString()} |`,
     `| PVC burden · predicted | ${pct(analysis.burdenPredPct)} |`,
     `| PVC burden · reference | ${analysis.burdenRefPct === null ? "not available (no annotations)" : pct(analysis.burdenRefPct)} |`,
-    `| Burst error vs reference | ${analysis.burdenRefPct === null ? "—" : `${signed((analysis.burdenPredPct ?? 0) - analysis.burdenRefPct)} pp`} |`,
+    `| Burden error vs reference | ${analysis.burdenRefPct === null ? "—" : `${signed((analysis.burdenPredPct ?? 0) - analysis.burdenRefPct)} pp`} |`,
     `| Beats over threshold | ${analysis.beatsFlagged.toLocaleString()} |`,
     `| Sensitivity | ${analysis.sensitivity === null ? "not measurable" : num(analysis.sensitivity, 3)} |`,
     `| PPV | ${analysis.ppv === null ? "not measurable" : num(analysis.ppv, 3)} |`,
@@ -50,7 +50,7 @@ export function analysisMarkdown(analysis: Analysis, generatedAt = new Date()): 
     push(
       "## Burden over time",
       "",
-      `Mean predicted burden ${mean.toFixed(1)}% across ${analysis.timeline.length} minutes with beats. Highest minute: minute ${peak.t} at ${peak.pred.toFixed(1)}%${peak.ref === null ? "" : ` (reference ${peak.ref.toFixed(1)}%)`}.`,
+      `Mean predicted burden ${mean.toFixed(1)}% across ${plural(analysis.timeline.length, "minute")} with beats. Highest minute: minute ${peak.t} at ${peak.pred.toFixed(1)}%${peak.ref === null ? "" : ` (reference ${peak.ref.toFixed(1)}%)`}.`,
       "",
     );
   }
