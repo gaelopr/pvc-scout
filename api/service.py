@@ -7,6 +7,7 @@ the code the evaluation in ``reports/`` was produced with.
 """
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import sys
@@ -279,7 +280,30 @@ def analyze_record(record: str, threshold: float) -> dict:
     return build_payload(analysis_id, entry, threshold)
 
 
-def analyze_upload(payload: bytes, fs_in: float, units: str, threshold: float) -> dict:
+def _upload_analysis_id(request_id: str | None) -> str:
+    """A client-supplied id makes an upload retry idempotent.
+
+    The browser keeps one id for every attempt of the same file (cold start,
+    proxy timeout), so the retry finds the cached run instead of spending another
+    few seconds and leaving a second analysis behind. Without an id the behaviour
+    is unchanged: a fresh analysis per request.
+    """
+    if request_id is None:
+        return f"up-{uuid.uuid4().hex[:10]}"
+    clean = "".join(ch for ch in str(request_id) if ch.isalnum())[:32]
+    if len(clean) < 8:
+        raise UnusableSignal("An upload id must carry at least 8 letters or digits.")
+    return f"up-{clean}"
+
+
+def _upload_digest(payload: bytes, fs_in: float, units: str) -> str:
+    """What the analysis depends on, so a reused id cannot serve another file."""
+    body = hashlib.sha256(payload).hexdigest()[:20]
+    return f"{body}:{int(round(float(fs_in)))}:{units}"
+
+
+def analyze_upload(payload: bytes, fs_in: float, units: str, threshold: float,
+                   request_id: str | None = None) -> dict:
     if not payload:
         raise UnusableSignal("That file is empty.")
     if len(payload) > MAX_UPLOAD_BYTES:
@@ -289,6 +313,19 @@ def analyze_upload(payload: bytes, fs_in: float, units: str, threshold: float) -
         )
     if not (50 <= float(fs_in) <= 2000):
         raise UnusableSignal("Sampling rate must be between 50 and 2000 Hz.")
+
+    analysis_id = _upload_analysis_id(request_id)
+    digest = _upload_digest(payload, fs_in, units)
+    existing = _recall(analysis_id)
+    if existing is not None:
+        if existing.get("digest") != digest:
+            raise UnusableSignal(
+                "That upload id was already used for a different file or sampling rate. "
+                "Start a new analysis instead of reusing the retry id."
+            )
+        # The same bytes, retried: rebuild the payload at the current threshold
+        # from the cached run. No second parse, detection, featurisation or score.
+        return build_payload(analysis_id, existing, threshold)
 
     # load_ecg_csv accepts a path or a file-like object; bytes would be read as a path.
     try:
@@ -315,9 +352,8 @@ def analyze_upload(payload: bytes, fs_in: float, units: str, threshold: float) -
         reason = next(item for item in quality["flags"] if item["severity"] == "bad")
         raise UnusableSignal(f"{reason['title']}: {reason['detail']}")
 
-    analysis_id = f"up-{uuid.uuid4().hex[:10]}"
     entry = {"source": "upload", "label": "Uploaded signal", "record": None,
-             "quality": quality, **_score(beats)}
+             "quality": quality, "digest": digest, **_score(beats)}
     _remember(analysis_id, entry)
     return build_payload(analysis_id, entry, threshold)
 

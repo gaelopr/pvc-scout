@@ -35,7 +35,8 @@ app = FastAPI(
     version="1.1.0",
     description=(
         "Inference and evaluation for the PVC Scout pipeline. "
-        "`/analyze` and `/analyze-upload` return one run; `/cohort` recomputes the "
+        "`/analyze` and `/analyze-upload` return one run (uploads accept a retry id); "
+        "`/cohort` recomputes the "
         "held-out operating point; `/metrics` and `/records` expose the stored report."
     ),
 )
@@ -179,6 +180,11 @@ async def analyze_upload(
     fs: float = Form(360),
     units: str = Form("mV"),
     threshold: float | None = Form(None),
+    request_id: str | None = Form(
+        None,
+        description="Retry id for this upload. Repeating it with the same bytes reuses "
+                    "the cached analysis instead of running the pipeline again.",
+    ),
 ) -> dict:
     payload = await file.read()
     if not payload:
@@ -186,7 +192,7 @@ async def analyze_upload(
     units = "uV" if units.lower() in {"uv", "µv"} else "mV"
     thr = threshold if threshold is not None else service.default_threshold()
     try:
-        return service.analyze_upload(payload, fs, units, thr)
+        return service.analyze_upload(payload, fs, units, thr, request_id=request_id)
     except (service.UnusableSignal, ValueError) as exc:
         raise HTTPException(422, str(exc)) from exc
     except Exception as exc:  # noqa: BLE001

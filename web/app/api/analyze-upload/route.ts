@@ -21,11 +21,20 @@ export async function POST(request: Request) {
   const threshold =
     Number.isFinite(rawThreshold) && rawThreshold > 0 && rawThreshold < 1 ? rawThreshold : null;
 
+  // The client keeps one id across its retries, so a cold start cannot leave two
+  // analyses of the same file behind. Unknown or malformed ids are dropped.
+  const rawRequestId = incoming?.get("requestId");
+  const requestId =
+    typeof rawRequestId === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(rawRequestId)
+      ? rawRequestId
+      : null;
+
   const form = new FormData();
   form.append("file", file, file.name || "ecg.csv");
   form.append("fs", String(Number.isFinite(fs) ? fs : 360));
   form.append("units", units === "uV" ? "uV" : "mV");
   if (threshold !== null) form.append("threshold", String(threshold));
+  if (requestId) form.append("request_id", requestId);
 
   try {
     const analysis = await pyUpload<Analysis>("/analyze-upload", form);

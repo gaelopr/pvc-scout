@@ -215,6 +215,71 @@ def test_short_upload_has_no_fabricated_interval(csv_slice):
     assert reliability["burdenCi95"] is None
 
 
+def test_upload_retry_reuses_the_cached_analysis(csv_slice, monkeypatch):
+    request_id = "retry-0c1f6b2a"
+    first = service.analyze_upload(
+        csv_slice, 360, "mV", service.default_threshold(), request_id=request_id
+    )
+
+    calls = {"n": 0}
+    real = service.build_beat_set
+
+    def counted(*args, **kwargs):
+        calls["n"] += 1
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(service, "build_beat_set", counted)
+    second = service.analyze_upload(
+        csv_slice, 360, "mV", service.default_threshold(), request_id=request_id
+    )
+
+    # A retried upload must not parse, detect, featurise or score again.
+    assert calls["n"] == 0
+    assert second["id"] == first["id"]
+    assert second["beatsFlagged"] == first["beatsFlagged"]
+    assert second["burdenPredPct"] == first["burdenPredPct"]
+    assert second["reliability"] == first["reliability"]
+
+
+def test_a_reused_upload_id_cannot_serve_another_file(csv_slice):
+    request_id = "retry-other-file"
+    service.analyze_upload(
+        csv_slice, 360, "mV", service.default_threshold(), request_id=request_id
+    )
+    with pytest.raises(service.UnusableSignal):
+        service.analyze_upload(
+            csv_slice + b"\n0.05\n0.04\n",
+            360,
+            "mV",
+            service.default_threshold(),
+            request_id=request_id,
+        )
+    # A different sampling rate is a different analysis too.
+    with pytest.raises(service.UnusableSignal):
+        service.analyze_upload(
+            csv_slice, 250, "mV", service.default_threshold(), request_id=request_id
+        )
+
+
+def test_upload_ids_are_optional_and_checked(csv_slice):
+    with pytest.raises(service.UnusableSignal):
+        service.analyze_upload(
+            csv_slice, 360, "mV", service.default_threshold(), request_id="short"
+        )
+
+    first = service.analyze_upload(
+        csv_slice, 360, "mV", service.default_threshold(), request_id="retry-fresh-1"
+    )
+    second = service.analyze_upload(
+        csv_slice, 360, "mV", service.default_threshold(), request_id="retry-fresh-2"
+    )
+    without_id = service.analyze_upload(csv_slice, 360, "mV", service.default_threshold())
+
+    assert len({first["id"], second["id"], without_id["id"]}) == 3
+    for payload in (first, second, without_id):
+        assert payload["id"].startswith("up-")
+
+
 def test_numbers_sent_to_the_client_are_finite():
     payload = service.analyze_record("117", service.default_threshold())
 

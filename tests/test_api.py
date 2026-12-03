@@ -68,6 +68,29 @@ def test_upload_accepts_a_real_signal(client, csv_slice):
     assert body["nBeats"] > 0
 
 
+def test_upload_retry_over_http_returns_the_same_analysis(client, csv_slice):
+    before = service.cache_size()
+    data = {"fs": "360", "units": "mV", "request_id": "retry-http-0001"}
+    files = {"file": ("slice.csv", csv_slice, "text/csv")}
+
+    first = client.post("/analyze-upload", files=files, data=data)
+    second = client.post("/analyze-upload", files=files, data=data)
+
+    assert first.status_code == 200, first.text
+    assert second.status_code == 200, second.text
+    assert second.json()["id"] == first.json()["id"]
+    # One run stored, not two.
+    assert service.cache_size() - before in (0, 1)
+
+    other = client.post(
+        "/analyze-upload",
+        files=files,
+        data={**data, "request_id": "retry-http-0002"},
+    )
+    assert other.status_code == 200
+    assert other.json()["id"] != first.json()["id"]
+
+
 def test_cohort_defaults_to_the_whole_test_split(client):
     response = client.post("/cohort", json={})
     assert response.status_code == 200

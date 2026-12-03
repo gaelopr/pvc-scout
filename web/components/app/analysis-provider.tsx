@@ -339,11 +339,18 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
     setRunning(true);
     setError(null);
     try {
+      // One retry id for this attempt. fetchWithWake reuses the same FormData, so a
+      // cold-start retry cannot create a second analysis of the same file.
+      const requestId =
+        typeof crypto !== "undefined" && "randomUUID" in crypto
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
       const form = new FormData();
       form.append("file", file);
       form.append("fs", String(fsInput));
       form.append("units", units);
       form.append("threshold", String(threshold));
+      form.append("requestId", requestId);
       const data = await readJson<{
         analysis: Analysis;
         history: { saved: boolean; error?: string };

@@ -248,6 +248,10 @@ so the shipped operating point reproduces those numbers exactly.
 
 API: `POST /analyze`, `POST /analyze-upload`, `POST /strip`, `POST /cohort`,
 `GET /metrics`, `GET /records`, `GET /health` (interactive docs at `/docs`).
+`/analyze-upload` takes an optional `request_id`: repeating it with the same bytes
+returns the cached run instead of parsing, detecting and scoring again, so the
+browser's cold-start retry cannot leave two analyses of one file behind. Reusing
+the id with different bytes or sampling rate is rejected (`422`).
 Service tests: `pip install -r api/requirements-dev.txt && python -m pytest`.
 
 Seeds, split membership, thresholds and every per-record number are written to
