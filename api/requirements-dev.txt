@@ -1,5 +1,5 @@
 # Test dependencies for the inference service and its API.
-#   pip install -r requirements-dev.txt && pytest
+#   pip install -r requirements-dev.txt && python -m pytest
 -r requirements.txt
-pytest>=8.0        # 9.0.2
-httpx>=0.27        # 0.29.0 (FastAPI TestClient)
+pytest==9.2.0
+httpx==0.29.0       # FastAPI TestClient

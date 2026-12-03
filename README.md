@@ -155,8 +155,8 @@ Reproduce:
 git clone https://github.com/gaelopr/pvc-scout.git && cd pvc-scout
 git lfs pull                           # model + records live in Git LFS (~115 MB)
 
-# Python 3.12 (tested on 3.12.10, Windows 11); minimum versions in requirements.txt,
-# with the exact versions used for these numbers in its comments.
+# Python 3.12 (tested on 3.12.10, Windows 11). requirements.txt pins the exact
+# versions these numbers were produced with.
 pip install -r requirements.txt
 python src/download_data.py            # re-fetches MIT-BIH if data/ is missing
 python src/run_pipeline.py             # builds artifacts/beats_*.npz  (~6 min)

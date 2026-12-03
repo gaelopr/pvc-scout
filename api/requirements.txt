@@ -1,5 +1,6 @@
 # Inference service for the PVC Scout web app.
-# Also needs everything in ../requirements.txt (numpy, scipy, scikit-learn, wfdb, pandas, joblib).
-fastapi>=0.115     # 0.129.0
-uvicorn>=0.32      # 0.42.0
-python-multipart>=0.0.9
+# Also needs everything in ../requirements.txt (numpy, scipy, scikit-learn, wfdb,
+# pandas, joblib), pinned there to the versions the evaluation used.
+fastapi==0.165.0
+uvicorn==0.54.0
+python-multipart==0.0.33
