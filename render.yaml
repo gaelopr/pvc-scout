@@ -1,15 +1,23 @@
-# Render Blueprint: one web service running the combined image.
-# Dashboard: New -> Blueprint -> pick this repo. No secrets are required.
-# Free instances sleep after 15 minutes idle; use plan: starter to keep it warm.
+# Render Blueprint: one free web service running the image published by
+# .github/workflows/image.yml.
+#
+#   Dashboard -> New -> Blueprint -> pick gaelopr/pvc-scout -> Apply
+#
+# No build step happens on Render: the image already contains the trained model
+# and the MIT-BIH records, so a host that clones the repo without Git LFS (or
+# without enough build minutes) is not a problem. No secrets are required.
+#
+# Image-backed services do not redeploy automatically when the tag is updated;
+# after the workflow pushes a new :latest, use Manual Deploy -> Deploy latest
+# reference in the Render dashboard.
 services:
   - type: web
     name: pvc-scout
-    runtime: docker
-    dockerfilePath: ./deploy/Dockerfile
-    dockerContext: .
+    runtime: image
+    image:
+      url: ghcr.io/gaelopr/pvc-scout:latest
     plan: free
     healthCheckPath: /
-    autoDeploy: true
     envVars:
       - key: PVC_LOG_LEVEL
         value: INFO

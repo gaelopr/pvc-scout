@@ -1,9 +1,10 @@
 name: Build deployment image
 
-# Northflank (and any host that clones the repo shallowly) does not materialise
-# Git LFS, so the model and the MIT-BIH records arrive as pointer files there.
-# Building here, with LFS checked out, gives those hosts a ready image to run:
+# Hosts that clone the repo shallowly (or without Git LFS) get pointer files
+# instead of the model and the MIT-BIH records. Building here, with LFS checked
+# out, gives them a ready image to run:
 #   ghcr.io/<owner>/<repo>:latest
+# Render's free tier pulls this image directly (runtime: image in render.yaml).
 on:
   push:
     branches: [main]

@@ -302,9 +302,11 @@ diagnostic device and has no regulatory clearance.
 ## Deploy it yourself
 
 The repository ships a single image that serves the UI and the inference service on one
-public port: [`deploy/Dockerfile`](deploy/Dockerfile), with Cloud Run and Render paths
-documented in [`DEPLOY.md`](DEPLOY.md). No credentials live in the image, and the
-inference service is never published directly.
+public port: [`deploy/Dockerfile`](deploy/Dockerfile). [`DEPLOY.md`](DEPLOY.md) documents
+the free, no-card path: GitHub Actions builds that image into
+`ghcr.io/gaelopr/pvc-scout:latest` (with Git LFS materialised), and Render free runs it
+unchanged — no build, no card, one `*.onrender.com` URL. No credentials live in the
+image, and the inference service is never published directly.
 
 ## Repository layout
 
