@@ -54,8 +54,25 @@ jobs:
       # Runtime-only pins: the service never imports streamlit or matplotlib.
       - run: pip install -r deploy/requirements-runtime.txt
       - run: cd web && npm ci
+      # The browser download is ~9 minutes of the job; the system libraries still
+      # have to be installed on every run.
+      - uses: actions/cache@v4
+        id: playwright-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('web/package-lock.json') }}
       - run: cd web && npx playwright install --with-deps chromium
-      - run: cd web && npm run test:e2e
+      - name: Run the Playwright suite
+        run: |
+          set -euo pipefail
+          cd web
+          npm run test:e2e 2>&1 | tee /tmp/e2e.log
+          # Green here should mean the whole suite ran, not that it was filtered
+          # out or skipped: bump the number when a spec is added.
+          grep -qE '^ +8 passed ' /tmp/e2e.log || {
+            echo "::error::the e2e suite did not report 8 passing specs; check that it was not skipped or reduced"
+            exit 1
+          }
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
