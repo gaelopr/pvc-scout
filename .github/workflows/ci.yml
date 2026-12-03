@@ -33,6 +33,38 @@ jobs:
       # drifts from reports/metrics.json or from any number quoted in README.md.
       - run: python src/check_readme_metrics.py
 
+  # The Playwright suite starts FastAPI and `next dev` itself (see
+  # web/playwright.config.ts), so this job only installs what those two need and
+  # lets the config bring the servers up.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: web/package-lock.json
+      # Runtime-only pins: the service never imports streamlit or matplotlib.
+      - run: pip install -r deploy/requirements-runtime.txt
+      - run: cd web && npm ci
+      - run: cd web && npx playwright install --with-deps chromium
+      - run: cd web && npm run test:e2e
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-failure
+          path: |
+            web/test-results
+            web/playwright-report
+          retention-days: 7
+
   web:
     runs-on: ubuntu-latest
     steps:
