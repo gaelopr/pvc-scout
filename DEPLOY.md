@@ -109,20 +109,11 @@ then `node server.js`.
 ## 4. Updating the app
 
 A push to `main` that touches `api/`, `src/`, `web/`, `data/`, `artifacts/` or `deploy/`
-rebuilds and pushes `:latest` (and `:<sha>`), and `.github/workflows/image.yml` then calls
-the service's Deploy Hook, so Render pulls the new image and redeploys on its own. No
-Manual Deploy step is needed once the hook is wired.
-
-**One-time setup.** In the Render dashboard, open the service → **Settings → Deploy Hook**,
-copy the URL, and add it to the GitHub repository as the secret `RENDER_DEPLOY_HOOK`
-(Settings → Secrets and variables → Actions). The hook URL is a credential: do not commit
-it, and regenerate it in Render if it leaks. While the secret is unset, the workflow
-skips the hook and the deploy stays manual.
-
-Image-backed services cannot use Render's "After CI Checks Pass" auto-deploy, so the
-hook fires as soon as the image is pushed, independent of the test jobs. If you want
-the deploy gated on CI, move the hook call into a `workflow_run` job that waits for the
-`CI` workflow to succeed on `main`.
+rebuilds and pushes `:latest` (and `:<sha>`) to GHCR. Render does not redeploy on its
+own when `:latest` moves, so after the image is published, trigger the redeploy
+manually: Render dashboard → service → **Manual Deploy → Deploy latest reference**.
+(Alternatively, change the image tag in `render.yaml` to the commit SHA and apply the
+Blueprint; Render redeploys on a tag change.)
 
 To pin a version instead of tracking `latest`, put the commit tag in `render.yaml`
 (`ghcr.io/gaelopr/pvc-scout:<sha>`); a Blueprint change redeploys automatically. Rolling
