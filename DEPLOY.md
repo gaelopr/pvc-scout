@@ -20,6 +20,24 @@ One container, one port, same origin. No CORS, no `NEXT_PUBLIC_API_URL`, no seco
 deployment to keep in sync. `deploy/start.sh` starts uvicorn on loopback, waits for
 `/health`, then execs the Next standalone server on `$PORT`.
 
+## Which hosts are actually free
+
+All of these run this same `deploy/Dockerfile`; the app does not care where it lives.
+
+| Host | Cost | Card | When idle | Resources |
+|---|---|---|---|---|
+| **Northflank Sandbox** | $0 (up to $20/month of resources) | No | Always on, never sleeps | 0.1–0.5 vCPU / 0.5–1 GB fits the credit |
+| **Render** (free plan) | $0 | No | Sleeps after 15 min, ~1 min to wake | 512 MB, 0.1 CPU |
+| **Google Cloud Run** | $0 inside the free tier | Yes, billing must be enabled | Scales to zero, 3–8 s cold start | You choose; 1 GiB is plenty |
+
+So yes, there is a free route with no card: **Render** (already described by
+`render.yaml`, two clicks in their dashboard) or **Northflank Sandbox**, which is the
+only free plan that keeps the service warm around the clock.
+
+What is *not* free anymore, despite older tutorials: Koyeb (card + $29 hold since
+February 2026), Hugging Face Docker Spaces (need a paid PRO plan; only static Spaces
+are free), Fly.io (free allowances ended 2024) and Heroku (ended 2022).
+
 ## Recommended host: Google Cloud Run
 
 Why: it runs the Dockerfile as-is, gives an HTTPS `*.run.app` URL, scales to zero when
@@ -116,7 +134,7 @@ Then open the URL in a browser, run record 200, and confirm the verdict card rea
 31.9% predicted / 31.7% reference. Upload a real single-lead CSV to exercise the
 upload path.
 
-## Alternative: Render (no CLI, no local Docker)
+## Free, no card: Render (no CLI, no local Docker)
 
 `render.yaml` at the repo root describes the same image.
 
@@ -124,18 +142,31 @@ upload path.
 2. **New → Blueprint**, pick `gaelopr/pvc-scout`, apply.
 
 Render's free plan sleeps after 15 minutes idle, so the next visit pays a ~30–60 s
-cold start. No environment variables or secrets are needed.
+cold start. No environment variables or secrets are needed. Render materialises Git
+LFS when it clones the repo, and the Dockerfile now refuses to build if it ever gets
+pointer files instead, so a broken deploy fails at build time with a clear message.
 
-Memory: Render gives 512 MB on both free and starter plans, and this image runs Node
-plus a scipy/scikit-learn process. It fits most reads but a large upload can push it
-over; if you see restarts, move to a 2 GB plan or use Cloud Run with `--memory 1Gi`
-(the recommended path).
+Memory: Render gives 512 MB on both free and starter plans. The API process stays
+around 30 MB RSS after a full 30-minute record, so 512 MB is enough for normal reads;
+a very large upload is the case to watch. If you see restarts, move to a 2 GB plan or
+use Cloud Run with `--memory 1Gi`.
 
-## Alternative: Fly.io
+## Free, no card, always on: Northflank Sandbox
 
-`fly launch` with `deploy/Dockerfile`, then `fly deploy`. Machines can scale to zero;
-a card is required and usage is billed by the second.
+Northflank's free Sandbox gives up to $20/month of resources on 2 services, and its
+services do not sleep — the only free plan that keeps this app warm.
 
+1. Create a Northflank account (no card) and connect GitHub.
+2. **Create → Service → Build from repository**, pick `gaelopr/pvc-scout`.
+3. Build type **Dockerfile**, path `deploy/Dockerfile`, build context `/`.
+4. Port **8080**, protocol HTTP, public. Health check path `/`.
+5. Resources: 0.1–0.25 vCPU and 512 MB–1 GB stay inside the monthly credit; the app
+   needs roughly 100–150 MB at rest. Add `PVC_LOG_LEVEL=INFO` and
+   `PVC_RATE_LIMIT=60` as environment variables.
+
+If its build does not materialise Git LFS, the Dockerfile stops with
+`Build context has Git LFS pointers`; push the files without LFS for that host, or
+build the image somewhere with the objects present and let Northflank pull the image.
 ## Wiring the public URL into the site
 
 After the URL exists, replace the two `https://codespaces.new/gaelopr/pvc-scout`

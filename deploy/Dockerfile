@@ -41,6 +41,18 @@ COPY reports/ reports/
 COPY data/ data/
 COPY artifacts/ artifacts/
 
+# Fail the build instead of deploying Git LFS pointer files. A host that clones the
+# repo without materialising LFS produces a 130-byte model.joblib, the build would
+# still "succeed", and every analysis would fail at runtime.
+RUN set -eu; \
+    model_bytes=$(wc -c < artifacts/model.joblib); \
+    records=$(ls data/mitdb/*.dat | wc -l); \
+    if [ "$model_bytes" -lt 100000 ] || [ "$records" -lt 22 ]; then \
+      echo "Build context has Git LFS pointers (model.joblib ${model_bytes} bytes, ${records} records)." >&2; \
+      echo "Run 'git lfs install && git lfs pull' before building this image." >&2; \
+      exit 1; \
+    fi
+
 # Node runtime for the already-built Next server.
 COPY --from=node:22-bookworm-slim /usr/local/bin/node /usr/local/bin/node
 
