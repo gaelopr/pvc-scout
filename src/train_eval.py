@@ -185,11 +185,12 @@ def per_record_table(te, y_pred):
     return pd.DataFrame(rows)
 
 
-def main():
-    REP.mkdir(exist_ok=True)
-    FIG.mkdir(exist_ok=True)
-    df = load("detected")
-    df_ref = load("reference")
+def evaluate(df, df_ref):
+    """Fit every model on artifacts/ and return what the report asserts.
+
+    Nothing is written here, so the CI check can recompute the same numbers
+    from the same artefacts without touching reports/ or artifacts/.
+    """
     all_feats = [c for c in df.columns if c not in ("y", "record", "symbol")]
     no_tpl = [c for c in all_feats if c not in TEMPLATE_FEATURES]
 
@@ -223,10 +224,8 @@ def main():
             fitted[name] = out[6]
         if name == "gbdt_all":
             primary = (te, y_pred)
-            per_record_table(te, y_pred).to_csv(REP / "per_record_test.csv", index=False)
 
     comp = pd.DataFrame(rows).sort_values("test_f1", ascending=False)
-    comp.to_csv(REP / "model_comparison.csv", index=False)
 
     # ---- peak-oracle decomposition: same model, annotated R peaks ----------
     oracle = {}
@@ -290,8 +289,9 @@ def main():
     rng = np.random.default_rng(SEED)
     cands = b.r_peaks[(b.r_peaks > b.fs * 60) & (b.r_peaks < b.fs * (b.duration_s - 20))]
     start = int((cands[rng.integers(len(cands))] / b.fs) // 5 * 5)
-    model, feats, thr = fitted["gbdt_all"], all_feats, results["gbdt_all"]["threshold"]
-    Xb = pd.DataFrame(b.features, columns=all_feats)
+    feats = results["gbdt_all"]["features"]
+    model, thr = fitted["gbdt_all"], results["gbdt_all"]["threshold"]
+    Xb = pd.DataFrame(b.features, columns=feats)
     prob = model.predict_proba(Xb)[:, 1]
     pred = (prob >= thr) & (b.labels >= 0)
     fig, ax = plt.subplots(figsize=(8.6, 3.0))
@@ -341,6 +341,20 @@ def main():
                    "test_pvc": int(df[df.record.isin(DS2)]["y"].sum())},
         "test_prevalence_pct": float(100 * df[df.record.isin(DS2)]["y"].mean()),
     }
+    return {"summary": summary, "models": results, "comp": comp,
+            "fitted": fitted, "primary": primary}
+
+
+def main():
+    REP.mkdir(exist_ok=True)
+    FIG.mkdir(exist_ok=True)
+    ev = evaluate(load("detected"), load("reference"))
+    summary, results, comp = ev["summary"], ev["models"], ev["comp"]
+    fitted, primary = ev["fitted"], ev["primary"]
+    oracle, no202 = summary["peak_oracle"], summary["sensitivity_no_202"]
+
+    per_record_table(*primary).to_csv(REP / "per_record_test.csv", index=False)
+    comp.to_csv(REP / "model_comparison.csv", index=False)
     (REP / "metrics.json").write_text(json.dumps(summary, indent=2))
     (REP / "protocol.json").write_text(json.dumps(summary["protocol"], indent=2))
 

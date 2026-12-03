@@ -19,6 +19,20 @@ jobs:
       - run: pip install -r requirements.txt -r api/requirements-dev.txt
       - run: python -m pytest
 
+  metrics:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      # Re-runs every model from artifacts/beats_*.npz and fails if the result
+      # drifts from reports/metrics.json or from any number quoted in README.md.
+      - run: python src/check_readme_metrics.py
+
   web:
     runs-on: ubuntu-latest
     steps:
