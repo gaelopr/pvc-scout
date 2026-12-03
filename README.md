@@ -61,7 +61,16 @@ live analyser.
 **[Open the analyser →](https://pvc-scout-tech.onrender.com/)** The hosted instance is the
 same image as `deploy/Dockerfile`: FastAPI on loopback, Next.js in front. It runs on a free
 512 MB instance, sleeps after 15 minutes idle and takes about a minute to wake, so the first
-load can be slow. Or run it locally:
+load can be slow.
+
+**No recording to hand?** [`web/public/samples/pvc-scout-sample-3min.csv`](web/public/samples/pvc-scout-sample-3min.csv)
+is a 1.1 MB, three-minute single lead at 360 Hz in mV, cut from MIT-BIH record 233 — not one of
+the 22 held-out records — with a commented header stating the rate and units. Upload it as it
+is, with the default 360 Hz and mV: the app reads 25.8 % burden with a 95 % interval of 21.6–29.0 %
+and no reliability gate fires. Because it sits in `web/public/samples/`, the deployed app also
+serves it at `/samples/pvc-scout-sample-3min.csv`.
+
+Or run it locally:
 
 ```bash
 git clone https://github.com/gaelopr/pvc-scout.git
