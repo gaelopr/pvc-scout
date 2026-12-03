@@ -112,9 +112,11 @@ beats, and is deliberately not withheld because the model reads *less* burden th
 `reliability.assess` on the MIT-BIH Normal Sinus Rhythm Database (18 subjects, ~24 h Holters, no
 arrhythmia annotations): four 30-minute windows per subject, at 0, 6, 12 and 18 hours, for 72
 windows of normal sinus rhythm (`reports/gate_nsrdb.json`). The gate withholds **1 of 72**
-(1.39 %, exact 95 % CI 0.04–7.50 %), and that window is an artifact stretch — record 16272 at 6 h
-has a 9.25 mV peak-to-peak swing against a 2.56 mV median across the set, local RR variability
-0.99, and a 19-minute run at template correlation 0.04 where the model reads 72.0 % burden. None
+(1.39 %, exact 95 % CI 0.04–7.50 %), and that window is an artifact stretch — record 16272 at 6 h,
+which the NSRDB expert annotations mark as 59.2 % noisy on ECG1 with 1023 isolated QRS-like
+artifacts, has a 9.25 mV peak-to-peak swing against a 2.56 mV median across the set, local RR
+variability 0.99, and a 19-minute run at template correlation 0.04 where the model reads 72.0 %
+burden. None
 of the 71 readable windows were withheld (95 % upper bound 5.06 %), and the predicted burden on
 those stays at a median 0.05 % and at most 5.76 %. This measures false alarms only: NSRDB has no
 PVC annotations, so it says nothing about missed beats.

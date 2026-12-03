@@ -108,10 +108,21 @@ then `node server.js`.
 
 ## 4. Updating the app
 
-Image-backed services do **not** redeploy when `:latest` moves. The loop is:
+A push to `main` that touches `api/`, `src/`, `web/`, `data/`, `artifacts/` or `deploy/`
+rebuilds and pushes `:latest` (and `:<sha>`), and `.github/workflows/image.yml` then calls
+the service's Deploy Hook, so Render pulls the new image and redeploys on its own. No
+Manual Deploy step is needed once the hook is wired.
 
-1. Push to `main`; `image.yml` rebuilds and pushes `:latest` and `:<sha>`.
-2. Render → the service → **Manual Deploy → Deploy latest reference**.
+**One-time setup.** In the Render dashboard, open the service → **Settings → Deploy Hook**,
+copy the URL, and add it to the GitHub repository as the secret `RENDER_DEPLOY_HOOK`
+(Settings → Secrets and variables → Actions). The hook URL is a credential: do not commit
+it, and regenerate it in Render if it leaks. While the secret is unset, the workflow
+skips the hook and the deploy stays manual.
+
+Image-backed services cannot use Render's "After CI Checks Pass" auto-deploy, so the
+hook fires as soon as the image is pushed, independent of the test jobs. If you want
+the deploy gated on CI, move the hook call into a `workflow_run` job that waits for the
+`CI` workflow to succeed on `main`.
 
 To pin a version instead of tracking `latest`, put the commit tag in `render.yaml`
 (`ghcr.io/gaelopr/pvc-scout:<sha>`); a Blueprint change redeploys automatically. Rolling

@@ -176,10 +176,12 @@ sinus rhythm, all of them scored and gated (`reports/gate_nsrdb.json`):
 | 72, from 18 subjects | **1 (1.39 %)** | 0.04–7.50 % |
 
 The one fire is not a clean tracing being thrown away. Record 16272 at 6 h is the noisiest window
-in the set: peak-to-peak swing 9.25 mV against a median 2.56 mV across the 72 windows, QRS amplitude
-3.64 mV, local RR variability 0.99, and a 19-minute stretch at template correlation 0.04 where the
-model reads 72.0 % burden — the exact picture of a detector following artifact rather than beats.
-The gate is what stops that number from being reported. Every window it lets through stays at a
+in the set, and the NSRDB expert annotations agree: 59.2 % of that window's time is marked noisy on
+ECG1 and it carries 1023 isolated QRS-like artifacts, against a median 2.56 mV peak-to-peak swing
+across the 72 windows (9.25 mV here), QRS amplitude 3.64 mV, local RR variability 0.99, and a
+19-minute stretch at template correlation 0.04 where the model reads 72.0 % burden — the exact
+picture of a detector following artifact rather than beats. The gate is what stops that number from
+being reported. Every window it lets through stays at a
 median 0.05 % predicted burden and never above 5.76 %, so the gate is also where the model's one
 absurd estimate is caught: **0 of the 71 readable windows were withheld** (95 % upper bound 5.06 %,
 and 1 of 18 subjects at subject level, 0.14–27.3 %). One further window (16795, minutes 10–13,

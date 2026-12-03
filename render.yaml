@@ -7,9 +7,12 @@
 # and the MIT-BIH records, so a host that clones the repo without Git LFS (or
 # without enough build minutes) is not a problem. No secrets are required.
 #
-# Image-backed services do not redeploy automatically when the tag is updated;
-# after the workflow pushes a new :latest, use Manual Deploy -> Deploy latest
-# reference in the Render dashboard.
+# Image-backed services do not redeploy on their own when :latest moves. The
+# .github/workflows/image.yml workflow pushes :latest (and :<sha>) on every
+# qualifying push to main and then calls the service's Deploy Hook, so a push to
+# main publishes automatically. The hook URL lives in the GitHub secret
+# RENDER_DEPLOY_HOOK; without it the deploy stays manual (Manual Deploy ->
+# Deploy latest reference).
 services:
   - type: web
     name: pvc-scout

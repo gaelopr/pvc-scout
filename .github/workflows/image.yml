@@ -65,3 +65,24 @@ jobs:
             ghcr.io/${{ github.repository }}:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      # Image-backed services do not redeploy on their own when :latest moves;
+      # ask Render to pull the freshly pushed image. Requires the secret
+      # RENDER_DEPLOY_HOOK (the service's Deploy Hook URL from its Settings page).
+      # Without it this step is skipped and the deploy stays manual.
+      - name: Trigger Render deploy
+        if: ${{ secrets.RENDER_DEPLOY_HOOK != '' }}
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if curl -fsS -X POST "$RENDER_DEPLOY_HOOK"; then
+              echo "::notice::Render deploy triggered"
+              exit 0
+            fi
+            echo "attempt $attempt failed; retrying" >&2
+            sleep 5
+          done
+          echo "::error::could not trigger the Render deploy hook" >&2
+          exit 1

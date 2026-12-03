@@ -69,8 +69,50 @@ def fetch(name: str) -> None:
 def download(ids: list[str]) -> None:
     DATA.mkdir(parents=True, exist_ok=True)
     for record in ids:
-        for ext in ("hea", "dat"):
+        for ext in ("hea", "dat", "atr"):
             fetch(f"{record}.{ext}")
+
+
+def window_annotations(record: str, start_s: float, window_s: float, fs_in: int) -> tuple[float, int]:
+    """Return (fraction of the window ECG1 is marked noisy, isolated-artifact count)."""
+    try:
+        ann = wfdb.rdann(str(DATA / record), "atr")
+    except Exception:
+        return float("nan"), 0
+    s0 = int(start_s * fs_in)
+    s1 = int((start_s + window_s) * fs_in)
+    tildes = [(s, int(st)) for s, st, sym in zip(ann.sample, ann.subtype, ann.symbol) if sym == "~"]
+    # prepend a sentinel at s0 if needed: find the tilde that opens the interval covering s0
+    # Build list of (start, end, subtype) intervals clipped to [s0, s1).
+    noisy = 0
+    # determine opening index
+    open_idx = 0
+    for i, (s, _) in enumerate(tildes):
+        if s <= s0:
+            open_idx = i
+        else:
+            break
+    # walk
+    i = open_idx
+    cur_s, cur_st = tildes[i]
+    while True:
+        # next tilde
+        nxt = tildes[i + 1] if i + 1 < len(tildes) else None
+        end = nxt[0] if nxt else s1
+        a = max(cur_s, s0)
+        b = min(end, s1)
+        if b > a and (cur_st & 1):
+            noisy += b - a
+        if end >= s1:
+            break
+        i += 1
+        if i >= len(tildes):
+            break
+        cur_s, cur_st = tildes[i]
+    total = s1 - s0
+    noisy_pct = 100.0 * noisy / total if total else float("nan")
+    arts = sum(1 for s, sym in zip(ann.sample, ann.symbol) if sym == "|" and s0 <= s < s1)
+    return round(noisy_pct, 1), int(arts)
 
 
 def main() -> None:
@@ -100,6 +142,7 @@ def main() -> None:
             probability = model.predict_proba(np.asarray(beats.features, float))[:, 1]
             result = assess(beats, probability, threshold)
             quality = signal_quality(window, FS, beats.r_peaks)
+            noisy_pct, n_artifacts = window_annotations(record, start_s, WINDOW_S, fs_in)
             live = [gate for gate in result["gates"] if gate["id"] == "template_shift"]
             blocked = any(gate["severity"] == "block" for gate in live)
             rows.append({
@@ -111,6 +154,8 @@ def main() -> None:
                 "qrsAmpMedianMv": round(float(np.nanmedian(beats.features[:, IDX["qrs_amp_mv"]])), 2),
                 "rrLocalCvMedian": round(float(np.nanmedian(beats.features[:, IDX["rr_local_cv"]])), 3),
                 "quality": quality["metrics"],
+                "nsrdbNoisyPct": noisy_pct,
+                "nsrdbIsolatedArtifacts": n_artifacts,
                 "templateShift": result["templateShift"],
                 "blocked": blocked,
                 # A shift that was seen but did not clear the disparity rule.
