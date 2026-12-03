@@ -108,6 +108,17 @@ changing the outcome.
 cases. Record 108, for instance, has a 7-minute low-correlation stretch covering 20 % of its
 beats, and is deliberately not withheld because the model reads *less* burden there.
 
+**False alarms on normal rhythm.** `tools/audit_gate_nsrdb.py` runs the same pipeline and
+`reliability.assess` on the MIT-BIH Normal Sinus Rhythm Database (18 subjects, ~24 h Holters, no
+arrhythmia annotations): four 30-minute windows per subject, at 0, 6, 12 and 18 hours, for 72
+windows of normal sinus rhythm (`reports/gate_nsrdb.json`). The gate withholds **1 of 72**
+(1.39 %, exact 95 % CI 0.04–7.50 %), and that window is an artifact stretch — record 16272 at 6 h
+has a 9.25 mV peak-to-peak swing against a 2.56 mV median across the set, local RR variability
+0.99, and a 19-minute run at template correlation 0.04 where the model reads 72.0 % burden. None
+of the 71 readable windows were withheld (95 % upper bound 5.06 %), and the predicted burden on
+those stays at a median 0.05 % and at most 5.76 %. This measures false alarms only: NSRDB has no
+PVC annotations, so it says nothing about missed beats.
+
 **Limits.** The audit covers the same 48 records that include record 117, so it is in-sample with
 respect to the threshold choice. It shows the rule does not over-fire across the database; it
 does not establish that the cut-offs transfer to another dataset, lead or population. The gate is

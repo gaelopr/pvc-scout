@@ -164,6 +164,33 @@ What this is not: independent validation. The audit covers the same 48 records, 
 that chose the thresholds. It can show the rule is neither knife-edge nor wildly over-firing; it
 cannot show that it generalises to another database, lead or population.
 
+**False alarms on normal rhythm.** A gate that withholds estimates is only worth having if it stays
+quiet on ECG with nothing wrong with it. `tools/audit_gate_nsrdb.py` runs the same pipeline and
+`reliability.assess` over the MIT-BIH Normal Sinus Rhythm Database (18 subjects, ~24 h Holters, no
+arrhythmia annotations) and takes four 30-minute windows per subject — the length of a MIT-BIH
+record — at 0, 6, 12 and 18 hours, so night and day are both covered. That is 72 windows of normal
+sinus rhythm, all of them scored and gated (`reports/gate_nsrdb.json`):
+
+| Normal-rhythm windows | Withheld by the gate | 95 % CI (exact) |
+|---|---|---|
+| 72, from 18 subjects | **1 (1.39 %)** | 0.04–7.50 % |
+
+The one fire is not a clean tracing being thrown away. Record 16272 at 6 h is the noisiest window
+in the set: peak-to-peak swing 9.25 mV against a median 2.56 mV across the 72 windows, QRS amplitude
+3.64 mV, local RR variability 0.99, and a 19-minute stretch at template correlation 0.04 where the
+model reads 72.0 % burden — the exact picture of a detector following artifact rather than beats.
+The gate is what stops that number from being reported. Every window it lets through stays at a
+median 0.05 % predicted burden and never above 5.76 %, so the gate is also where the model's one
+absurd estimate is caught: **0 of the 71 readable windows were withheld** (95 % upper bound 5.06 %,
+and 1 of 18 subjects at subject level, 0.14–27.3 %). One further window (16795, minutes 10–13,
+template correlation −0.02 over 15 % of its beats) raised the warning without withholding, because
+its burden disparity was 7.9 pp against the 8 pp rule.
+
+What this is not: a measure of missed PVCs. NSRDB has no PVC reference annotations and its channel
+is not MLII, so this bounds false alarms only, on 128 Hz Holter-quality signal resampled to 360 Hz.
+The windows are not independent — four per subject — one artifact window is enough to make the
+interval wide, and a wider sample of databases would be needed before calling 1 in 72 a rate.
+
 **Bring your own signal.** The demo also accepts a CSV/TXT of a single lead uploaded in the
 browser — any sampling rate ≥ 50 Hz is resampled to 360 Hz, mV or µV — and `src/predict.py`
 does the same from the terminal (`--record 208` for a database record, or `--csv ecg.csv
@@ -395,7 +422,9 @@ diagnostic device and has no regulatory clearance.
   tails of the score distribution carry few beats, per-record calibration is not established,
   and the score is not the probability of a clinical event.
 * **No external validation.** Everything reported is within MIT-BIH. No prospective
-  deployment, no second dataset, no demographic subgroup analysis.
+  deployment, no second dataset, no demographic subgroup analysis. The one exception is the
+  gate's false-alarm audit on the Normal Sinus Rhythm Database, which measures how often a normal
+  recording is withheld — not how many PVCs would be missed on it.
 * **Detector edge cases.** 0.34% of beats are missed, concentrated in records with artifact
   or pacing; misses propagate into the burden estimate.
 * **Burden is conditional on detection** (denominator = labelled detected beats), which
@@ -438,7 +467,9 @@ api/                  FastAPI service behind the web app (no model code of its o
 api/reliability.py    morphology-shift and rhythm gates, upload quality, burden interval, per-beat reasons
 src/calibrate.py      Brier / ECE / reliability curve on the held-out records; writes calibration.json
 tools/                bench_deployment.py measures the deployed service; audit_gate.py audits the
-                      morphology-shift gate on all 48 records with a threshold sweep
+                      morphology-shift gate on all 48 records with a threshold sweep;
+                      audit_gate_nsrdb.py measures the gate's false-alarm rate on 72 windows of
+                      normal sinus rhythm
 web/                  Next.js + TypeScript + Tailwind interface, Supabase history
 docs/                 public project site published on GitHub Pages (static, no build)
 assets/               logo (vector + PNG) and dated app screenshots

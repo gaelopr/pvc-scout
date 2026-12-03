@@ -1,0 +1,1545 @@
+{
+ "source": "MIT-BIH Normal Sinus Rhythm Database, PhysioNet (nsrdb 1.0.0), channel 0",
+ "unit": "30-minute window (one MIT-BIH record length) at hourly offsets (0, 6, 12, 18)",
+ "records": 18,
+ "windows": 72,
+ "blocked": 1,
+ "blockedPct": 1.39,
+ "ci95Exact": [
+  0.04,
+  7.5
+ ],
+ "cleanWindows": 71,
+ "cleanCi95Upper": 5.06,
+ "warned": 1,
+ "warnedPct": 1.39,
+ "keptBurdenMedianPct": 0.05,
+ "keptBurdenP95Pct": 3.75,
+ "keptBurdenMaxPct": 5.76,
+ "recordsWithBlockedWindow": [
+  "16272"
+ ],
+ "rows": [
+  {
+   "record": "16265",
+   "startMinute": 0,
+   "lead": "ECG1",
+   "nBeats": 2764,
+   "burdenPredPct": 0.04,
+   "qrsAmpMedianMv": 3.18,
+   "rrLocalCvMedian": 0.037,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 3.888,
+    "humPct": 0.1,
+    "bpm": 90.4,
+    "nBeats": 2764
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "16265",
+   "startMinute": 360,
+   "lead": "ECG1",
+   "nBeats": 2528,
+   "burdenPredPct": 0.12,
+   "qrsAmpMedianMv": 3.25,
+   "rrLocalCvMedian": 0.073,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 3.892,
+    "humPct": 0.1,
+    "bpm": 85.4,
+    "nBeats": 2528
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "16265",
+   "startMinute": 720,
+   "lead": "ECG1",
+   "nBeats": 1851,
+   "burdenPredPct": 0.05,
+   "qrsAmpMedianMv": 3.24,
+   "rrLocalCvMedian": 0.045,
+   "quality": {
+    "flatlineS": 0.01,
+    "clippingPct": 0.0,
+    "spanMv": 3.77,
+    "humPct": 0.0,
+    "bpm": 61.0,
+    "nBeats": 1851
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "16265",
+   "startMinute": 1080,
+   "lead": "ECG1",
+   "nBeats": 1672,
+   "burdenPredPct": 0.06,
+   "qrsAmpMedianMv": 3.12,
+   "rrLocalCvMedian": 0.041,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 3.568,
+    "humPct": 0.0,
+    "bpm": 55.1,
+    "nBeats": 1672
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "16272",
+   "startMinute": 0,
+   "lead": "ECG1",
+   "nBeats": 1952,
+   "burdenPredPct": 0.26,
+   "qrsAmpMedianMv": 1.28,
+   "rrLocalCvMedian": 0.037,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 1.863,
+    "humPct": 0.3,
+    "bpm": 64.3,
+    "nBeats": 1952
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "16272",
+   "startMinute": 360,
+   "lead": "ECG1",
+   "nBeats": 1684,
+   "burdenPredPct": 72.03,
+   "qrsAmpMedianMv": 3.64,
+   "rrLocalCvMedian": 0.994,
+   "quality": {
+    "flatlineS": 0.01,
+    "clippingPct": 0.0,
+    "spanMv": 9.25,
+    "humPct": 0.7,
+    "bpm": 86.4,
+    "nBeats": 1684
+   },
+   "templateShift": {
+    "startMinute": 6,
+    "endMinute": 24,
+    "nMinutes": 19,
+    "beatShare": 0.591,
+    "templateCorr": 0.042,
+    "templateCorrOutside": 0.909,
+    "burdenInsidePct": 92.57,
+    "burdenOutsidePct": 42.3
+   },
+   "blocked": true,
+   "warned": false
+  },
+  {
+   "record": "16272",
+   "startMinute": 720,
+   "lead": "ECG1",
+   "nBeats": 1789,
+   "burdenPredPct": 0.0,
+   "qrsAmpMedianMv": 1.45,
+   "rrLocalCvMedian": 0.036,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 1.986,
+    "humPct": 0.2,
+    "bpm": 58.7,
+    "nBeats": 1789
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "16272",
+   "startMinute": 1080,
+   "lead": "ECG1",
+   "nBeats": 1645,
+   "burdenPredPct": 0.18,
+   "qrsAmpMedianMv": 1.28,
+   "rrLocalCvMedian": 0.023,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 1.889,
+    "humPct": 0.1,
+    "bpm": 53.9,
+    "nBeats": 1645
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "16273",
+   "startMinute": 0,
+   "lead": "ECG1",
+   "nBeats": 2483,
+   "burdenPredPct": 0.04,
+   "qrsAmpMedianMv": 3.35,
+   "rrLocalCvMedian": 0.038,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 3.968,
+    "humPct": 0.0,
+    "bpm": 81.8,
+    "nBeats": 2483
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "16273",
+   "startMinute": 360,
+   "lead": "ECG1",
+   "nBeats": 2150,
+   "burdenPredPct": 0.0,
+   "qrsAmpMedianMv": 3.5,
+   "rrLocalCvMedian": 0.042,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 3.942,
+    "humPct": 0.1,
+    "bpm": 70.4,
+    "nBeats": 2150
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "16273",
+   "startMinute": 720,
+   "lead": "ECG1",
+   "nBeats": 2394,
+   "burdenPredPct": 0.0,
+   "qrsAmpMedianMv": 3.37,
+   "rrLocalCvMedian": 0.045,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 3.856,
+    "humPct": 0.0,
+    "bpm": 79.7,
+    "nBeats": 2394
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "16273",
+   "startMinute": 1080,
+   "lead": "ECG1",
+   "nBeats": 1752,
+   "burdenPredPct": 4.57,
+   "qrsAmpMedianMv": 3.05,
+   "rrLocalCvMedian": 0.123,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 3.56,
+    "humPct": 0.0,
+    "bpm": 59.3,
+    "nBeats": 1752
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "16420",
+   "startMinute": 0,
+   "lead": "ECG1",
+   "nBeats": 2498,
+   "burdenPredPct": 0.2,
+   "qrsAmpMedianMv": 1.81,
+   "rrLocalCvMedian": 0.037,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 2.936,
+    "humPct": 0.2,
+    "bpm": 82.4,
+    "nBeats": 2498
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "16420",
+   "startMinute": 360,
+   "lead": "ECG1",
+   "nBeats": 2583,
+   "burdenPredPct": 0.0,
+   "qrsAmpMedianMv": 1.69,
+   "rrLocalCvMedian": 0.026,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 2.475,
+    "humPct": 0.2,
+    "bpm": 85.0,
+    "nBeats": 2583
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "16420",
+   "startMinute": 720,
+   "lead": "ECG1",
+   "nBeats": 2126,
+   "burdenPredPct": 0.0,
+   "qrsAmpMedianMv": 1.72,
+   "rrLocalCvMedian": 0.036,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 2.475,
+    "humPct": 0.2,
+    "bpm": 70.8,
+    "nBeats": 2126
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "16420",
+   "startMinute": 1080,
+   "lead": "ECG1",
+   "nBeats": 2196,
+   "burdenPredPct": 0.0,
+   "qrsAmpMedianMv": 1.77,
+   "rrLocalCvMedian": 0.025,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 2.48,
+    "humPct": 0.2,
+    "bpm": 73.7,
+    "nBeats": 2196
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "16483",
+   "startMinute": 0,
+   "lead": "ECG1",
+   "nBeats": 2754,
+   "burdenPredPct": 0.04,
+   "qrsAmpMedianMv": 1.65,
+   "rrLocalCvMedian": 0.028,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 2.561,
+    "humPct": 0.2,
+    "bpm": 92.3,
+    "nBeats": 2754
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "16483",
+   "startMinute": 360,
+   "lead": "ECG1",
+   "nBeats": 2610,
+   "burdenPredPct": 0.42,
+   "qrsAmpMedianMv": 1.68,
+   "rrLocalCvMedian": 0.028,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 2.851,
+    "humPct": 0.0,
+    "bpm": 86.1,
+    "nBeats": 2610
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "16483",
+   "startMinute": 720,
+   "lead": "ECG1",
+   "nBeats": 2275,
+   "burdenPredPct": 0.0,
+   "qrsAmpMedianMv": 1.82,
+   "rrLocalCvMedian": 0.022,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 2.632,
+    "humPct": 0.0,
+    "bpm": 76.1,
+    "nBeats": 2275
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "16483",
+   "startMinute": 1080,
+   "lead": "ECG1",
+   "nBeats": 2222,
+   "burdenPredPct": 0.05,
+   "qrsAmpMedianMv": 2.0,
+   "rrLocalCvMedian": 0.024,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 2.775,
+    "humPct": 0.1,
+    "bpm": 73.5,
+    "nBeats": 2222
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "16539",
+   "startMinute": 0,
+   "lead": "ECG1",
+   "nBeats": 2628,
+   "burdenPredPct": 0.08,
+   "qrsAmpMedianMv": 1.75,
+   "rrLocalCvMedian": 0.047,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 2.435,
+    "humPct": 0.2,
+    "bpm": 89.3,
+    "nBeats": 2628
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "16539",
+   "startMinute": 360,
+   "lead": "ECG1",
+   "nBeats": 2612,
+   "burdenPredPct": 0.0,
+   "qrsAmpMedianMv": 1.82,
+   "rrLocalCvMedian": 0.073,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 2.503,
+    "humPct": 0.2,
+    "bpm": 87.1,
+    "nBeats": 2612
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "16539",
+   "startMinute": 720,
+   "lead": "ECG1",
+   "nBeats": 2590,
+   "burdenPredPct": 0.0,
+   "qrsAmpMedianMv": 1.85,
+   "rrLocalCvMedian": 0.062,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 2.562,
+    "humPct": 0.2,
+    "bpm": 87.4,
+    "nBeats": 2590
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "16539",
+   "startMinute": 1080,
+   "lead": "ECG1",
+   "nBeats": 2179,
+   "burdenPredPct": 0.0,
+   "qrsAmpMedianMv": 1.84,
+   "rrLocalCvMedian": 0.061,
+   "quality": {
+    "flatlineS": 0.01,
+    "clippingPct": 0.0,
+    "spanMv": 2.376,
+    "humPct": 0.1,
+    "bpm": 74.2,
+    "nBeats": 2179
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "16773",
+   "startMinute": 0,
+   "lead": "ECG1",
+   "nBeats": 2130,
+   "burdenPredPct": 0.42,
+   "qrsAmpMedianMv": 3.25,
+   "rrLocalCvMedian": 0.052,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 3.861,
+    "humPct": 0.1,
+    "bpm": 69.0,
+    "nBeats": 2130
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "16773",
+   "startMinute": 360,
+   "lead": "ECG1",
+   "nBeats": 2110,
+   "burdenPredPct": 0.66,
+   "qrsAmpMedianMv": 3.3,
+   "rrLocalCvMedian": 0.077,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 4.047,
+    "humPct": 0.1,
+    "bpm": 70.1,
+    "nBeats": 2110
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "16773",
+   "startMinute": 720,
+   "lead": "ECG1",
+   "nBeats": 1966,
+   "burdenPredPct": 0.46,
+   "qrsAmpMedianMv": 3.35,
+   "rrLocalCvMedian": 0.051,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 4.014,
+    "humPct": 0.1,
+    "bpm": 64.3,
+    "nBeats": 1966
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "16773",
+   "startMinute": 1080,
+   "lead": "ECG1",
+   "nBeats": 1378,
+   "burdenPredPct": 1.67,
+   "qrsAmpMedianMv": 3.14,
+   "rrLocalCvMedian": 0.056,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 3.492,
+    "humPct": 0.1,
+    "bpm": 45.8,
+    "nBeats": 1378
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "16786",
+   "startMinute": 0,
+   "lead": "ECG1",
+   "nBeats": 2170,
+   "burdenPredPct": 0.05,
+   "qrsAmpMedianMv": 3.07,
+   "rrLocalCvMedian": 0.05,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 3.53,
+    "humPct": 0.1,
+    "bpm": 72.0,
+    "nBeats": 2170
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "16786",
+   "startMinute": 360,
+   "lead": "ECG1",
+   "nBeats": 2354,
+   "burdenPredPct": 0.08,
+   "qrsAmpMedianMv": 3.13,
+   "rrLocalCvMedian": 0.043,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 3.699,
+    "humPct": 0.1,
+    "bpm": 78.5,
+    "nBeats": 2354
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "16786",
+   "startMinute": 720,
+   "lead": "ECG1",
+   "nBeats": 1887,
+   "burdenPredPct": 0.0,
+   "qrsAmpMedianMv": 2.72,
+   "rrLocalCvMedian": 0.036,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 2.976,
+    "humPct": 0.1,
+    "bpm": 62.1,
+    "nBeats": 1887
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "16786",
+   "startMinute": 1080,
+   "lead": "ECG1",
+   "nBeats": 1901,
+   "burdenPredPct": 0.05,
+   "qrsAmpMedianMv": 2.99,
+   "rrLocalCvMedian": 0.034,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 3.374,
+    "humPct": 0.1,
+    "bpm": 63.3,
+    "nBeats": 1901
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "16795",
+   "startMinute": 0,
+   "lead": "ECG1",
+   "nBeats": 1911,
+   "burdenPredPct": 4.71,
+   "qrsAmpMedianMv": 1.07,
+   "rrLocalCvMedian": 0.067,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 1.974,
+    "humPct": 0.1,
+    "bpm": 62.2,
+    "nBeats": 1911
+   },
+   "templateShift": {
+    "startMinute": 10,
+    "endMinute": 13,
+    "nMinutes": 4,
+    "beatShare": 0.151,
+    "templateCorr": -0.023,
+    "templateCorrOutside": 0.98,
+    "burdenInsidePct": 11.42,
+    "burdenOutsidePct": 3.51
+   },
+   "blocked": false,
+   "warned": true
+  },
+  {
+   "record": "16795",
+   "startMinute": 360,
+   "lead": "ECG1",
+   "nBeats": 2606,
+   "burdenPredPct": 5.76,
+   "qrsAmpMedianMv": 1.06,
+   "rrLocalCvMedian": 0.042,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 2.048,
+    "humPct": 0.1,
+    "bpm": 87.8,
+    "nBeats": 2606
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "16795",
+   "startMinute": 720,
+   "lead": "ECG1",
+   "nBeats": 1831,
+   "burdenPredPct": 0.76,
+   "qrsAmpMedianMv": 1.19,
+   "rrLocalCvMedian": 0.059,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 2.051,
+    "humPct": 0.1,
+    "bpm": 61.2,
+    "nBeats": 1831
+   },
+   "templateShift": {
+    "startMinute": 19,
+    "endMinute": 19,
+    "nMinutes": 1,
+    "beatShare": 0.038,
+    "templateCorr": -0.062,
+    "templateCorrOutside": 0.986,
+    "burdenInsidePct": 4.29,
+    "burdenOutsidePct": 0.62
+   },
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "16795",
+   "startMinute": 1080,
+   "lead": "ECG1",
+   "nBeats": 1656,
+   "burdenPredPct": 0.0,
+   "qrsAmpMedianMv": 1.25,
+   "rrLocalCvMedian": 0.073,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 2.024,
+    "humPct": 0.1,
+    "bpm": 55.2,
+    "nBeats": 1656
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "17052",
+   "startMinute": 0,
+   "lead": "ECG1",
+   "nBeats": 2263,
+   "burdenPredPct": 0.04,
+   "qrsAmpMedianMv": 1.56,
+   "rrLocalCvMedian": 0.042,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 2.267,
+    "humPct": 0.0,
+    "bpm": 76.6,
+    "nBeats": 2263
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "17052",
+   "startMinute": 360,
+   "lead": "ECG1",
+   "nBeats": 2150,
+   "burdenPredPct": 0.0,
+   "qrsAmpMedianMv": 1.54,
+   "rrLocalCvMedian": 0.052,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 2.118,
+    "humPct": 0.1,
+    "bpm": 71.1,
+    "nBeats": 2150
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "17052",
+   "startMinute": 720,
+   "lead": "ECG1",
+   "nBeats": 1808,
+   "burdenPredPct": 0.0,
+   "qrsAmpMedianMv": 2.06,
+   "rrLocalCvMedian": 0.046,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 2.726,
+    "humPct": 0.1,
+    "bpm": 60.5,
+    "nBeats": 1808
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "17052",
+   "startMinute": 1080,
+   "lead": "ECG1",
+   "nBeats": 1685,
+   "burdenPredPct": 0.12,
+   "qrsAmpMedianMv": 1.83,
+   "rrLocalCvMedian": 0.087,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 2.379,
+    "humPct": 0.0,
+    "bpm": 55.5,
+    "nBeats": 1685
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "17453",
+   "startMinute": 0,
+   "lead": "ECG1",
+   "nBeats": 2442,
+   "burdenPredPct": 0.0,
+   "qrsAmpMedianMv": 2.55,
+   "rrLocalCvMedian": 0.051,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 3.427,
+    "humPct": 0.1,
+    "bpm": 83.1,
+    "nBeats": 2442
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "17453",
+   "startMinute": 360,
+   "lead": "ECG1",
+   "nBeats": 2561,
+   "burdenPredPct": 0.0,
+   "qrsAmpMedianMv": 2.59,
+   "rrLocalCvMedian": 0.046,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 3.591,
+    "humPct": 0.1,
+    "bpm": 86.1,
+    "nBeats": 2561
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "17453",
+   "startMinute": 720,
+   "lead": "ECG1",
+   "nBeats": 2480,
+   "burdenPredPct": 0.0,
+   "qrsAmpMedianMv": 2.26,
+   "rrLocalCvMedian": 0.039,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 3.085,
+    "humPct": 0.2,
+    "bpm": 83.1,
+    "nBeats": 2480
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "17453",
+   "startMinute": 1080,
+   "lead": "ECG1",
+   "nBeats": 1989,
+   "burdenPredPct": 0.25,
+   "qrsAmpMedianMv": 2.55,
+   "rrLocalCvMedian": 0.065,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 3.208,
+    "humPct": 0.1,
+    "bpm": 67.1,
+    "nBeats": 1989
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "18177",
+   "startMinute": 0,
+   "lead": "ECG1",
+   "nBeats": 3103,
+   "burdenPredPct": 0.13,
+   "qrsAmpMedianMv": 1.14,
+   "rrLocalCvMedian": 0.033,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 1.955,
+    "humPct": 0.1,
+    "bpm": 104.9,
+    "nBeats": 3103
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "18177",
+   "startMinute": 360,
+   "lead": "ECG1",
+   "nBeats": 2960,
+   "burdenPredPct": 0.1,
+   "qrsAmpMedianMv": 1.31,
+   "rrLocalCvMedian": 0.033,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 1.969,
+    "humPct": 0.1,
+    "bpm": 99.5,
+    "nBeats": 2960
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "18177",
+   "startMinute": 720,
+   "lead": "ECG1",
+   "nBeats": 2786,
+   "burdenPredPct": 0.0,
+   "qrsAmpMedianMv": 1.33,
+   "rrLocalCvMedian": 0.027,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 1.954,
+    "humPct": 0.1,
+    "bpm": 92.3,
+    "nBeats": 2786
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "18177",
+   "startMinute": 1080,
+   "lead": "ECG1",
+   "nBeats": 2126,
+   "burdenPredPct": 0.0,
+   "qrsAmpMedianMv": 1.49,
+   "rrLocalCvMedian": 0.061,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 2.004,
+    "humPct": 0.1,
+    "bpm": 70.1,
+    "nBeats": 2126
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "18184",
+   "startMinute": 0,
+   "lead": "ECG1",
+   "nBeats": 2618,
+   "burdenPredPct": 0.0,
+   "qrsAmpMedianMv": 2.52,
+   "rrLocalCvMedian": 0.046,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 3.291,
+    "humPct": 0.2,
+    "bpm": 86.7,
+    "nBeats": 2618
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "18184",
+   "startMinute": 360,
+   "lead": "ECG1",
+   "nBeats": 2548,
+   "burdenPredPct": 0.0,
+   "qrsAmpMedianMv": 2.61,
+   "rrLocalCvMedian": 0.033,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 3.31,
+    "humPct": 0.2,
+    "bpm": 84.4,
+    "nBeats": 2548
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "18184",
+   "startMinute": 720,
+   "lead": "ECG1",
+   "nBeats": 2553,
+   "burdenPredPct": 0.0,
+   "qrsAmpMedianMv": 2.52,
+   "rrLocalCvMedian": 0.04,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 3.089,
+    "humPct": 0.1,
+    "bpm": 85.0,
+    "nBeats": 2553
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "18184",
+   "startMinute": 1080,
+   "lead": "ECG1",
+   "nBeats": 2325,
+   "burdenPredPct": 0.04,
+   "qrsAmpMedianMv": 2.79,
+   "rrLocalCvMedian": 0.028,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 3.265,
+    "humPct": 0.1,
+    "bpm": 77.4,
+    "nBeats": 2325
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "19088",
+   "startMinute": 0,
+   "lead": "ECG1",
+   "nBeats": 3070,
+   "burdenPredPct": 2.18,
+   "qrsAmpMedianMv": 0.86,
+   "rrLocalCvMedian": 0.031,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 1.387,
+    "humPct": 0.2,
+    "bpm": 101.4,
+    "nBeats": 3070
+   },
+   "templateShift": {
+    "startMinute": 0,
+    "endMinute": 0,
+    "nMinutes": 1,
+    "beatShare": 0.035,
+    "templateCorr": 0.205,
+    "templateCorrOutside": 0.96,
+    "burdenInsidePct": 61.68,
+    "burdenOutsidePct": 0.03
+   },
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "19088",
+   "startMinute": 360,
+   "lead": "ECG1",
+   "nBeats": 2610,
+   "burdenPredPct": 0.0,
+   "qrsAmpMedianMv": 0.9,
+   "rrLocalCvMedian": 0.053,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 1.276,
+    "humPct": 0.1,
+    "bpm": 87.1,
+    "nBeats": 2610
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "19088",
+   "startMinute": 720,
+   "lead": "ECG1",
+   "nBeats": 2405,
+   "burdenPredPct": 0.0,
+   "qrsAmpMedianMv": 0.98,
+   "rrLocalCvMedian": 0.045,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 1.27,
+    "humPct": 0.1,
+    "bpm": 77.7,
+    "nBeats": 2405
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "19088",
+   "startMinute": 1080,
+   "lead": "ECG1",
+   "nBeats": 1981,
+   "burdenPredPct": 0.0,
+   "qrsAmpMedianMv": 0.86,
+   "rrLocalCvMedian": 0.044,
+   "quality": {
+    "flatlineS": 0.01,
+    "clippingPct": 0.0,
+    "spanMv": 1.028,
+    "humPct": 0.1,
+    "bpm": 65.9,
+    "nBeats": 1981
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "19090",
+   "startMinute": 0,
+   "lead": "ECG1",
+   "nBeats": 2500,
+   "burdenPredPct": 2.6,
+   "qrsAmpMedianMv": 1.39,
+   "rrLocalCvMedian": 0.039,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 1.911,
+    "humPct": 0.1,
+    "bpm": 82.1,
+    "nBeats": 2500
+   },
+   "templateShift": {
+    "startMinute": 0,
+    "endMinute": 0,
+    "nMinutes": 1,
+    "beatShare": 0.042,
+    "templateCorr": 0.237,
+    "templateCorrOutside": 0.99,
+    "burdenInsidePct": 61.32,
+    "burdenOutsidePct": 0.0
+   },
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "19090",
+   "startMinute": 360,
+   "lead": "ECG1",
+   "nBeats": 2327,
+   "burdenPredPct": 0.04,
+   "qrsAmpMedianMv": 1.34,
+   "rrLocalCvMedian": 0.045,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 1.696,
+    "humPct": 0.0,
+    "bpm": 77.4,
+    "nBeats": 2327
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "19090",
+   "startMinute": 720,
+   "lead": "ECG1",
+   "nBeats": 1899,
+   "burdenPredPct": 0.0,
+   "qrsAmpMedianMv": 1.23,
+   "rrLocalCvMedian": 0.029,
+   "quality": {
+    "flatlineS": 0.01,
+    "clippingPct": 0.0,
+    "spanMv": 1.551,
+    "humPct": 0.0,
+    "bpm": 63.0,
+    "nBeats": 1899
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "19090",
+   "startMinute": 1080,
+   "lead": "ECG1",
+   "nBeats": 2154,
+   "burdenPredPct": 0.09,
+   "qrsAmpMedianMv": 1.37,
+   "rrLocalCvMedian": 0.037,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 1.635,
+    "humPct": 0.0,
+    "bpm": 71.5,
+    "nBeats": 2154
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "19093",
+   "startMinute": 0,
+   "lead": "ECG1",
+   "nBeats": 2072,
+   "burdenPredPct": 2.94,
+   "qrsAmpMedianMv": 2.64,
+   "rrLocalCvMedian": 0.05,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 3.87,
+    "humPct": 0.1,
+    "bpm": 67.3,
+    "nBeats": 2072
+   },
+   "templateShift": {
+    "startMinute": 0,
+    "endMinute": 0,
+    "nMinutes": 1,
+    "beatShare": 0.044,
+    "templateCorr": 0.167,
+    "templateCorrOutside": 0.995,
+    "burdenInsidePct": 59.78,
+    "burdenOutsidePct": 0.3
+   },
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "19093",
+   "startMinute": 360,
+   "lead": "ECG1",
+   "nBeats": 1723,
+   "burdenPredPct": 0.64,
+   "qrsAmpMedianMv": 2.81,
+   "rrLocalCvMedian": 0.059,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 3.867,
+    "humPct": 0.1,
+    "bpm": 58.0,
+    "nBeats": 1723
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "19093",
+   "startMinute": 720,
+   "lead": "ECG1",
+   "nBeats": 1740,
+   "burdenPredPct": 4.83,
+   "qrsAmpMedianMv": 2.29,
+   "rrLocalCvMedian": 0.055,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 3.814,
+    "humPct": 0.1,
+    "bpm": 58.1,
+    "nBeats": 1740
+   },
+   "templateShift": {
+    "startMinute": 3,
+    "endMinute": 3,
+    "nMinutes": 1,
+    "beatShare": 0.033,
+    "templateCorr": -0.007,
+    "templateCorrOutside": 0.993,
+    "burdenInsidePct": 17.54,
+    "burdenOutsidePct": 4.4
+   },
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "19093",
+   "startMinute": 1080,
+   "lead": "ECG1",
+   "nBeats": 1828,
+   "burdenPredPct": 1.81,
+   "qrsAmpMedianMv": 2.51,
+   "rrLocalCvMedian": 0.061,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 3.849,
+    "humPct": 0.1,
+    "bpm": 60.0,
+    "nBeats": 1828
+   },
+   "templateShift": {
+    "startMinute": 20,
+    "endMinute": 23,
+    "nMinutes": 4,
+    "beatShare": 0.124,
+    "templateCorr": -0.018,
+    "templateCorrOutside": 0.981,
+    "burdenInsidePct": 2.21,
+    "burdenOutsidePct": 1.75
+   },
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "19140",
+   "startMinute": 0,
+   "lead": "ECG1",
+   "nBeats": 2781,
+   "burdenPredPct": 2.16,
+   "qrsAmpMedianMv": 1.28,
+   "rrLocalCvMedian": 0.034,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 1.612,
+    "humPct": 0.1,
+    "bpm": 92.3,
+    "nBeats": 2781
+   },
+   "templateShift": {
+    "startMinute": 0,
+    "endMinute": 0,
+    "nMinutes": 1,
+    "beatShare": 0.037,
+    "templateCorr": 0.048,
+    "templateCorrOutside": 0.992,
+    "burdenInsidePct": 57.69,
+    "burdenOutsidePct": 0.0
+   },
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "19140",
+   "startMinute": 360,
+   "lead": "ECG1",
+   "nBeats": 2579,
+   "burdenPredPct": 0.23,
+   "qrsAmpMedianMv": 1.19,
+   "rrLocalCvMedian": 0.054,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 1.461,
+    "humPct": 0.1,
+    "bpm": 85.7,
+    "nBeats": 2579
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "19140",
+   "startMinute": 720,
+   "lead": "ECG1",
+   "nBeats": 2448,
+   "burdenPredPct": 0.0,
+   "qrsAmpMedianMv": 1.24,
+   "rrLocalCvMedian": 0.048,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 1.472,
+    "humPct": 0.1,
+    "bpm": 82.1,
+    "nBeats": 2448
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "19140",
+   "startMinute": 1080,
+   "lead": "ECG1",
+   "nBeats": 2191,
+   "burdenPredPct": 0.0,
+   "qrsAmpMedianMv": 1.25,
+   "rrLocalCvMedian": 0.052,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 1.436,
+    "humPct": 0.9,
+    "bpm": 73.2,
+    "nBeats": 2191
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "19830",
+   "startMinute": 0,
+   "lead": "ECG1",
+   "nBeats": 3206,
+   "burdenPredPct": 1.56,
+   "qrsAmpMedianMv": 0.83,
+   "rrLocalCvMedian": 0.02,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 1.312,
+    "humPct": 0.1,
+    "bpm": 107.5,
+    "nBeats": 3206
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "19830",
+   "startMinute": 360,
+   "lead": "ECG1",
+   "nBeats": 2767,
+   "burdenPredPct": 0.0,
+   "qrsAmpMedianMv": 1.04,
+   "rrLocalCvMedian": 0.025,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 1.313,
+    "humPct": 0.1,
+    "bpm": 91.1,
+    "nBeats": 2767
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "19830",
+   "startMinute": 720,
+   "lead": "ECG1",
+   "nBeats": 2333,
+   "burdenPredPct": 0.13,
+   "qrsAmpMedianMv": 1.17,
+   "rrLocalCvMedian": 0.028,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 1.329,
+    "humPct": 0.1,
+    "bpm": 77.1,
+    "nBeats": 2333
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  },
+  {
+   "record": "19830",
+   "startMinute": 1080,
+   "lead": "ECG1",
+   "nBeats": 2097,
+   "burdenPredPct": 0.14,
+   "qrsAmpMedianMv": 1.05,
+   "rrLocalCvMedian": 0.035,
+   "quality": {
+    "flatlineS": 0.0,
+    "clippingPct": 0.0,
+    "spanMv": 1.319,
+    "humPct": 0.1,
+    "bpm": 69.9,
+    "nBeats": 2097
+   },
+   "templateShift": null,
+   "blocked": false,
+   "warned": false
+  }
+ ]
+}
