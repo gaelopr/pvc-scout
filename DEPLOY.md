@@ -26,7 +26,7 @@ All of these run this same `deploy/Dockerfile`; the app does not care where it l
 
 | Host | Cost | Card | When idle | Resources |
 |---|---|---|---|---|
-| **Northflank Sandbox** | $0 (up to $20/month of resources) | No | Always on, never sleeps | 0.1–0.5 vCPU / 0.5–1 GB fits the credit |
+| **Northflank Sandbox** | $0 (up to $20/month of resources) | Free plan still asks for a payment method to prevent abuse | Always on, never sleeps | `nf-compute-50` (0.5 vCPU, 1 GB) is $12 of the credit |
 | **Render** (free plan) | $0 | No | Sleeps after 15 min, ~1 min to wake | 512 MB, 0.1 CPU |
 | **Google Cloud Run** | $0 inside the free tier | Yes, billing must be enabled | Scales to zero, 3–8 s cold start | You choose; 1 GiB is plenty |
 
@@ -151,22 +151,37 @@ around 30 MB RSS after a full 30-minute record, so 512 MB is enough for normal r
 a very large upload is the case to watch. If you see restarts, move to a 2 GB plan or
 use Cloud Run with `--memory 1Gi`.
 
-## Free, no card, always on: Northflank Sandbox
+## Free and always on: Northflank Sandbox
 
-Northflank's free Sandbox gives up to $20/month of resources on 2 services, and its
-services do not sleep — the only free plan that keeps this app warm.
+Northflank's free Sandbox gives up to $20/month of resources across 2 services and
+never sleeps — the only free plan that keeps this app warm. Its pricing page still
+asks for a payment method to prevent abuse, but usage inside the credit is not billed.
 
-1. Create a Northflank account (no card) and connect GitHub.
-2. **Create → Service → Build from repository**, pick `gaelopr/pvc-scout`.
-3. Build type **Dockerfile**, path `deploy/Dockerfile`, build context `/`.
-4. Port **8080**, protocol HTTP, public. Health check path `/`.
-5. Resources: 0.1–0.25 vCPU and 512 MB–1 GB stay inside the monthly credit; the app
-   needs roughly 100–150 MB at rest. Add `PVC_LOG_LEVEL=INFO` and
-   `PVC_RATE_LIMIT=60` as environment variables.
+**Deploy the image, not the repo.** Northflank builds from a shallow git clone and
+does not run Git LFS, so a Dockerfile build there gets pointer files and stops at the
+`Build context has Git LFS pointers` guard. `.github/workflows/image.yml` builds the
+same `deploy/Dockerfile` in GitHub Actions (where `lfs: true` materialises the model
+and the records) and publishes `ghcr.io/gaelopr/pvc-scout:latest`.
 
-If its build does not materialise Git LFS, the Dockerfile stops with
-`Build context has Git LFS pointers`; push the files without LFS for that host, or
-build the image somewhere with the objects present and let Northflank pull the image.
+1. Push to `main` (or run the workflow by hand), then wait for **Build deployment
+   image** to go green under Actions. It runs on a public repo's free minutes.
+2. In GitHub → **Packages** → `pvc-scout` → settings, set the package visibility to
+   **Public**, so Northflank can pull it without credentials.
+3. Northflank: **Create → Service → Deploy from image**, image path
+   `ghcr.io/gaelopr/pvc-scout:latest`. Region close to you.
+4. Plan `nf-compute-50` (0.5 vCPU, 1 GB RAM, $12/month of the $20 credit). The app
+   sits around 100–150 MB at rest, so 512 MB also works if you prefer `nf-compute-20`.
+5. Port: internal **8080**, protocol **HTTP**, public. Health check **HTTP `/`**.
+6. Environment: `PVC_LOG_LEVEL=INFO`, `PVC_RATE_LIMIT=60`. Nothing else — no secrets.
+
+Northflank assigns a public HTTPS URL of the form
+`http--pvc-scout--xxxx.code.run`. That is the address to paste into `docs/index.html`
+and `README.md`, and it is what the site links to as the live app.
+
+If the service logs `Unauthorized` while pulling, the package is still private: either
+make it public as in step 2, or save a GHCR credential (GitHub username + a token
+with `read:packages`) and attach it to the service.
+
 ## Wiring the public URL into the site
 
 After the URL exists, replace the two `https://codespaces.new/gaelopr/pvc-scout`
