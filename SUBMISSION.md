@@ -31,8 +31,13 @@ differs from the record's median beat while the model reads a much higher burden
 quality** (flatline, saturation, hum, amplitude, rate) which refuses to score before inference.
 Each analysis carries a **95 % burden interval** bootstrapped over minutes, and each flagged beat
 lists what is unusual about it against its own record. When a gate blocks, the burden is withheld
-and the strip, the timeline and the flagged beats stay on screen. All 22 test records were run
-through the gates: only record 117 is withheld.
+and the strip, the timeline and the flagged beats stay on screen.
+
+The gate was audited on all 48 records, not just the 22 scored ones: it withholds **4 of 48**, and
+the audit says what the extra three are (two paced rhythms and the database's own "extremely
+difficult" conduction-change record), which ones it misses (two other paced records), and that it
+is flat across a wide threshold grid. The thresholds were chosen from record 117, and the audit is
+in-sample with respect to that choice — `MODEL_CARD.md` states this limit explicitly.
 
 ## Method
 

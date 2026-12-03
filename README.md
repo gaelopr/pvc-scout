@@ -123,8 +123,37 @@ own record, with the direction), which is a description of the beat, not a model
 When a gate blocks, the burden is withheld and the strip, the per-minute burden and the flagged
 beats stay on screen, so the decision can be checked rather than trusted.
 
-To check the gates themselves: all 22 test records were run through them; only 117 blocks, and
-no other record is withheld. That is the test, not a claim.
+**Gate audit: where the thresholds come from, and what they do.** The morphology-shift thresholds
+(template correlation < 0.70, at least 3 minutes, at least 15 % of the beats, at least 8 pp of
+burden disparity) were chosen by looking at record 117 — the case the gate exists for. That is
+selection on one record, so `tools/audit_gate.py` runs the real pipeline on all 48 MIT-BIH records
+and writes `reports/gate_audit.json`:
+
+| Rule (others at the shipped values) | Records withheld |
+|---|---|
+| shipped rule | **102, 117, 207, 217** (4 of 48) |
+| correlation < 0.60 / 0.80 / 0.90 | the same 4 |
+| ≥ 2 min / ≥ 5 min | 4 / 3 (207 drops out) |
+| ≥ 10 % / ≥ 25 % of beats | 4 / 1 (102 only) |
+| disparity ≥ 5 / 12 / 20 pp | the same 4 |
+
+The four conditions together sit on a plateau rather than a knife edge: over the 81 combinations
+of the audit grid, 36 withhold four records, 18 withhold three, 27 withhold one, and none withhold
+more than four. The extra fires are honest ones: **102** and **217** are paced rhythms (92 % and
+68 % of their annotated beats are paced, and both are AAMI-excluded from scoring), and **207** is
+the database's own "extremely difficult record" — conduction alternating between LBBB and RBBB,
+multiform PVCs, idioventricular rhythm — where the detector is already at its worst (PPV 0.831).
+
+The gate is **not** a pacing detector, and the audit shows it: 104 and 107 are paced and are *not*
+withheld, because their morphology is stable enough to pass. It is a morphology-shift check that
+happens to catch some paced records. The non-blocked cases also show why all four conditions are
+there: 108 has a 7-minute stretch at template correlation 0.03 covering 20 % of its beats, but the
+model reads *less* burden inside it, so the disparity condition keeps a real-PVC record from being
+withheld; 104 has 5 minutes at 0.60 with only 4.4 pp of disparity; 109 and 111 pass on 3–4 pp.
+
+What this is not: independent validation. The audit covers the same 48 records, including the one
+that chose the thresholds. It can show the rule is neither knife-edge nor wildly over-firing; it
+cannot show that it generalises to another database, lead or population.
 
 **Bring your own signal.** The demo also accepts a CSV/TXT of a single lead uploaded in the
 browser — any sampling rate ≥ 50 Hz is resampled to 360 Hz, mV or µV — and `src/predict.py`
@@ -395,7 +424,8 @@ src/check_readme_metrics.py  re-fits the models from artifacts/ and checks every
 api/                  FastAPI service behind the web app (no model code of its own)
 api/reliability.py    morphology-shift and rhythm gates, upload quality, burden interval, per-beat reasons
 src/calibrate.py      Brier / ECE / reliability curve on the held-out records; writes calibration.json
-tools/                bench_deployment.py measures the deployed service
+tools/                bench_deployment.py measures the deployed service; audit_gate.py audits the
+                      morphology-shift gate on all 48 records with a threshold sweep
 web/                  Next.js + TypeScript + Tailwind interface, Supabase history
 docs/                 public project site published on GitHub Pages (static, no build)
 assets/               logo (vector + PNG) and dated app screenshots

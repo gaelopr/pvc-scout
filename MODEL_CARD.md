@@ -78,6 +78,41 @@ established. The score is not a probability of a patient-level event.
 | Detector misses | 0.34 % of beats, concentrated in artefact and pacing. | Misses propagate into the burden denominator. |
 | Small numbers of false positives on zero-PVC records | Seven DS2 records with 0 PVCs still show a non-zero burden. | Documented; a zero is not evidence of a zero. |
 
+## Reliability gate: provenance and audit
+
+The runtime gate that withholds a burden is a heuristic, and its thresholds were chosen from
+record 117: template correlation below 0.70, a low-correlation run of at least 3 minutes covering
+at least 15 % of the beats, and at least 8 pp more predicted burden inside that run than outside.
+That is selection on a single case, so it is audited rather than asserted.
+
+`tools/audit_gate.py` runs the full pipeline on **all 48 MIT-BIH records** (`reports/gate_audit.json`).
+At the shipped thresholds the gate withholds **4 of 48**:
+
+| Record | Why it fires | Legitimate to withhold? |
+|---|---|---|
+| 117 | Beat shape changes mid-record; 0 % reference vs 15 % predicted | Yes — the target case |
+| 102 | 92 % paced beats | Yes, though for the wrong reason (it is a paced record, not a morphology shift) |
+| 217 | 68 % paced beats | Yes, same caveat |
+| 207 | Conduction alternates LBBB/RBBB, multiform PVCs, idioventricular rhythm; detector PPV 0.831 | Defensible, and the model's reading there is already unreliable |
+
+It is **not** a pacing detector: records 104 and 107 are paced and pass the gate because their
+morphology is stable enough. A paced recording can therefore still return a burden.
+
+The thresholds are not knife-edge: across an 81-combination grid (correlation 0.60–0.90, run
+length 2–5 minutes, beat share 10–25 %, disparity 5–20 pp) the number of withheld records is
+always between 1 and 4, and 36 of the 81 combinations withhold the same four. The binding
+conditions are run length and beat share; correlation and disparity can move a lot without
+changing the outcome.
+
+`reports/gate_audit.json` carries the per-record evidence, including the closest non-blocked
+cases. Record 108, for instance, has a 7-minute low-correlation stretch covering 20 % of its
+beats, and is deliberately not withheld because the model reads *less* burden there.
+
+**Limits.** The audit covers the same 48 records that include record 117, so it is in-sample with
+respect to the threshold choice. It shows the rule does not over-fire across the database; it
+does not establish that the cut-offs transfer to another dataset, lead or population. The gate is
+a safety aid, not a validated decision rule.
+
 ## Ethical and deployment notes
 
 - False negatives hide a high burden in the patient who most needs follow-up; false positives
