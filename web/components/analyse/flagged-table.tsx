@@ -114,7 +114,7 @@ export function FlaggedTable({
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2.5">
+      <div className="flex flex-col gap-2 border-b border-line px-4 py-2.5 sm:flex-row sm:flex-wrap sm:items-center">
         <div className="relative min-w-[160px] flex-1">
           <SearchIcon size={14} className="absolute top-1/2 left-2.5 -translate-y-1/2 text-faint" />
           <Input
@@ -125,7 +125,7 @@ export function FlaggedTable({
             className="h-8 pl-8 text-[12.5px]"
           />
         </div>
-        <div className="w-[168px]">
+        <div className="w-full sm:w-[168px]">
           <Select
             value={filter}
             onChange={(event) => setFilter(event.target.value)}

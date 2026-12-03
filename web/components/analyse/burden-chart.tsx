@@ -80,7 +80,7 @@ export function BurdenChart({
       <svg
         ref={svgRef}
         viewBox={`0 0 ${W} ${H}`}
-        className="h-auto w-full touch-none"
+        className="h-auto w-full touch-pan-y"
         role="img"
         aria-label={`PVC burden per minute, predicted${showReference ? " and reference" : ""}`}
         onPointerMove={(event) => pickIndex(event.clientX)}

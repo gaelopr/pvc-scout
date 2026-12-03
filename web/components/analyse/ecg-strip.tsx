@@ -154,6 +154,7 @@ export function EcgStrip({
                   fill="transparent"
                   onPointerEnter={() => setHover(index)}
                   onPointerMove={() => setHover(index)}
+                  onPointerDown={() => setHover(index)}
                 />
               </g>
             );
