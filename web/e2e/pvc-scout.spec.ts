@@ -19,7 +19,9 @@ test("a deep link applies its own record and threshold", async ({ page }) => {
 
   await expectResultsFor(page, "Record 210");
   // The proxy used to drop `threshold`, so the run silently used the tuned one.
-  await expect(page.getByText("threshold 0.0500", { exact: true })).toBeVisible();
+  // The run header is now one line ("MLII 30:06 360 Hz threshold 0.0500 ·"), so the
+  // assertion matches that line rather than a standalone chip.
+  await expect(page.getByText(/threshold 0\.0500/).first()).toBeVisible();
   await expect(picker(page)).toHaveValue("210");
 });
 
@@ -34,16 +36,17 @@ test("moving the threshold warns that the results are stale", async ({ page }) =
   }
 
   // A moved slider used to look like a fresh result set.
-  await expect(page.getByText(/Results below were computed at 0\.0500\./)).toBeVisible();
+  await expect(page.getByText(/Results below were computed at 0\.0500\./).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Record 210" })).toBeVisible();
 });
 
-test("a record opened from the table keeps the picker in step", async ({ page }) => {
+test("a record opened from the queue keeps the picker in step", async ({ page }) => {
   await page.goto("/records");
 
   // `runRecord` used to analyse the row without updating the shared selection,
-  // so the picker and the results disagreed.
-  await page.getByRole("row").filter({ hasText: "bigeminy" }).click();
+  // so the picker and the results disagreed. The queue is a list of cards now,
+  // each card one button named "Record 200 open 31.9% … bigeminy Read".
+  await page.getByRole("button", { name: /^Record 200\b/ }).click();
 
   await expect(page).toHaveURL(/\/analyse\?record=200$/);
   await expect(picker(page)).toHaveValue("200");
@@ -69,6 +72,29 @@ test("the upload tab waits for a file and keeps ?record= out of the URL", async 
   const url = new URL(page.url());
   expect(url.searchParams.get("mode")).toBe("upload");
   expect(url.searchParams.get("record")).toBeNull();
+});
+
+test("the sample CSV uploads with the defaults and reports a gated burden", async ({ page }) => {
+  // The file the README and the project site link to, served by the app itself.
+  const response = await page.request.get("/samples/pvc-scout-sample-3min.csv");
+  expect(response.status()).toBe(200);
+  const body = await response.body();
+
+  await page.goto("/analyse?mode=upload");
+  await page.locator("#ecg-file").setInputFiles({
+    name: "pvc-scout-sample-3min.csv",
+    mimeType: "text/csv",
+    buffer: body,
+  });
+  await page.getByRole("button", { name: "Analyse upload" }).click();
+
+  await expectResultsFor(page, "Uploaded signal");
+  const main = page.locator("#main");
+  // Three minutes is the shortest span with an estimable interval.
+  await expect(main).toContainText("3:00");
+  await expect(main.getByText("95% interval 21.6%–29.0%")).toBeVisible();
+  await expect(main.getByLabel(/PVC burden gauge: 25\.8 percent/)).toBeVisible();
+  await expect(main.getByText("Reliability checks passed")).toBeVisible();
 });
 
 test("a missing inference service surfaces an error with a retry", async ({ page }) => {

@@ -158,7 +158,7 @@ scikit-learn, wfdb, pandas, Matplotlib, Streamlit, joblib; FastAPI and uvicorn (
 service); Next.js 16, React 19, Tailwind CSS 4, `@supabase/supabase-js` (optional history)
 and Playwright (end-to-end tests) for the web app. **AI tools:** written with Freebuff
 (the Codebuff coding agent), which drafted the code, the evaluation harness, the README, this
-description and the demo voiceover script from the author's specification; the author chose the
+description from the author's specification; the author chose the
 task, protocol, baselines and thresholds, ran the pipeline, and reviewed the outputs. All
 numbers are produced by the repository's scripts, not by the model.
 
@@ -197,19 +197,7 @@ artwork, no icon set, no stock art.
 Used across the app (favicon and header) and on the public project site:
 <https://gaelopr.github.io/pvc-scout/>.
 
-## Demo video
-
-An 84 s silent screen recording of the running app (overview → held-out record 200 → the paced-rhythm
-failure case, record 117 → Evaluation → Method & limitations):
-
-- Video: https://github.com/gaelopr/pvc-scout/releases/download/demo-v1/pvc-scout-demo.mp4
-- Release page: https://github.com/gaelopr/pvc-scout/releases/tag/demo-v1
-
-Screenshots of the same screens are in `assets/screenshots/` and shown in the README.
-
-The narration script for the current cut — the gate on record 117, the 48-record audit and the
-95 % interval — is [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md), with every spoken number tied to the file
-that produces it.
+Screenshots of the running app are in `assets/screenshots/` and shown in the README.
 
 ## Running it
 
