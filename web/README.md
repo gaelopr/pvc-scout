@@ -53,6 +53,11 @@ the server route handlers (using the service-role key) touch the table. If the
 two variables are missing, analysis still works and the sidebar says history is
 off.
 
+The row id is derived from the run (analysis id, threshold, beat counts, burden,
+duration), so a retried request hits the primary key instead of storing the same
+analysis twice — a second insert is reported as `deduplicated` rather than an
+error. `npm test` covers that with a fake table that rejects duplicate ids.
+
 ## Layout
 
 ```

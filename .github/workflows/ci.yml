@@ -47,4 +47,6 @@ jobs:
       # checkout has no Next types until this runs; tsc fails without them.
       - run: cd web && npx next typegen
       - run: cd web && npx tsc --noEmit
+      # Unit tests for the pieces with no visible UI: history idempotency.
+      - run: cd web && npm test
       - run: cd web && npm run build

@@ -21,6 +21,10 @@ create table if not exists public.analyses (
   duration_s double precision
 );
 
+-- `id` is not always a random uuid: the web app derives it from the run itself
+-- (analysis id, threshold, beat counts, burden, duration), so a retried request
+-- hits this primary key instead of inserting the same analysis a second time.
+
 create index if not exists analyses_created_at_idx
   on public.analyses (created_at desc);
 
