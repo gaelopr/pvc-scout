@@ -90,13 +90,27 @@ describe("analysis history", () => {
     await insertAnalysis(client, analysis());
     await insertAnalysis(client, analysis({ threshold: 0.05 }));
     await insertAnalysis(client, analysis({ beatsFlagged: 24, burdenPredPct: 37.5 }));
+    // Thresholds that differ below six decimals used to collapse on a rounded key.
+    await insertAnalysis(client, analysis({ threshold: 0.0512341 }));
+    await insertAnalysis(client, analysis({ threshold: 0.0512344 }));
 
-    expect(rows.size).toBe(3);
+    expect(rows.size).toBe(5);
+  });
+
+  it("keeps two uploads of different files apart even if the numbers match", async () => {
+    const { client, rows } = fakeTable();
+
+    await insertAnalysis(client, analysis({ id: "up-file-one" }));
+    await insertAnalysis(client, analysis({ id: "up-file-two" }));
+
+    expect(rows.size).toBe(2);
   });
 
   it("gives the row a uuid the database accepts, stable across calls", () => {
     const id = analysisRowId(analysis());
-    expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+    );
     expect(analysisRowId(analysis())).toBe(id);
     expect(analysisRowId(analysis({ nBeats: 65 }))).not.toBe(id);
   });

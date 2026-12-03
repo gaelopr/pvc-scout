@@ -3,42 +3,11 @@ import { createHash } from "node:crypto";
 import type { Analysis, HistoryRow, HistoryState } from "./types";
 import { supabaseAdmin, supabaseConfigured } from "./supabase";
 
-/**
- * The row id is derived from the run itself, so the same analysis always maps to
- * the same primary key: a retried upload (cold start, a 502 after the insert) hits
- * the unique constraint instead of adding a second row. It does not need an extra
- * column or a migration — `analyses.id` is already the primary key.
- */
-export function analysisRowId(analysis: Analysis): string {
-  const key = [
-    analysis.id,
-    analysis.threshold.toFixed(6),
-    analysis.nBeats,
-    analysis.beatsFlagged,
-    analysis.burdenPredPct ?? "null",
-    analysis.durationS,
-  ].join("|");
-  const hash = createHash("sha1").update(`pvc-scout:analysis:v1:${key}`).digest("hex");
-  return `${hash.slice(0, 8)}-${hash.slice(8, 12)}-5${hash.slice(13, 16)}-8${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
-}
+export type HistoryWrite = { saved: boolean; deduplicated?: boolean; error?: string };
 
-type RowError = { code?: string; message: string } | null;
-type RowInserter = {
-  from: (table: string) => {
-    insert: (row: Record<string, unknown>) => PromiseLike<{ error: RowError }>;
-  };
-};
-
-/**
- * Insert one run with its derived id. A duplicate primary key means an earlier
- * attempt already stored this exact run, which is a success, not an error.
- */
-export async function insertAnalysis(
-  client: RowInserter,
-  analysis: Analysis,
-): Promise<{ saved: boolean; deduplicated?: boolean; error?: string }> {
-  const { error } = await client.from("analyses").insert({
-    id: analysisRowId(analysis),
+/** The columns of one stored run; the id is derived from exactly these values. */
+function analysisRow(analysis: Analysis): Record<string, unknown> {
+  return {
     source: analysis.source,
     label: analysis.label,
     record: analysis.record,
@@ -50,7 +19,45 @@ export async function insertAnalysis(
     sensitivity: analysis.sensitivity,
     ppv: analysis.ppv,
     duration_s: analysis.durationS,
-  });
+  };
+}
+
+/**
+ * The row id, derived from the run itself, so the same analysis always maps to the
+ * same primary key: a retried request (cold start, a 502 after the insert) hits the
+ * unique constraint instead of adding a second row. `analyses.id` is already the
+ * primary key, so this needs no extra column and no migration.
+ *
+ * The analysis id is hashed alongside the stored columns: uploads get a fresh id per
+ * attempt, so two different files that happen to produce the same numbers stay two
+ * rows. JSON keeps full double precision, so two nearby thresholds do not collapse.
+ */
+export function analysisRowId(analysis: Analysis): string {
+  const hash = createHash("sha1")
+    .update(JSON.stringify([analysis.id, analysisRow(analysis)]))
+    .digest("hex");
+  return `${hash.slice(0, 8)}-${hash.slice(8, 12)}-${hash.slice(12, 16)}-${hash.slice(16, 20)}-${hash.slice(20, 32)}`;
+}
+
+type RowError = { code?: string; message: string } | null;
+type HistoryClient = {
+  from: (table: string) => {
+    insert: (row: Record<string, unknown>) => PromiseLike<{ error: RowError }>;
+  };
+};
+
+/**
+ * Insert one run with its derived id. A duplicate primary key means an earlier
+ * attempt already stored this exact run, which is a success, not an error. It is
+ * the only unique constraint on the table, so 23505 can only mean that.
+ */
+export async function insertAnalysis(
+  client: HistoryClient,
+  analysis: Analysis,
+): Promise<HistoryWrite> {
+  const { error } = await client
+    .from("analyses")
+    .insert({ id: analysisRowId(analysis), ...analysisRow(analysis) });
 
   if (!error) return { saved: true };
   // 23505 = unique_violation: this run is already in history.
@@ -59,12 +66,10 @@ export async function insertAnalysis(
 }
 
 /** Persist one analysis. Never fails the request: history is a side effect. */
-export async function recordAnalysis(
-  analysis: Analysis,
-): Promise<{ saved: boolean; deduplicated?: boolean; error?: string }> {
+export async function recordAnalysis(analysis: Analysis): Promise<HistoryWrite> {
   const client = supabaseAdmin();
   if (!client) return { saved: false, error: "Supabase is not configured." };
-  return insertAnalysis(client as unknown as RowInserter, analysis);
+  return insertAnalysis(client as unknown as HistoryClient, analysis);
 }
 
 export async function listAnalyses(limit = 8): Promise<HistoryState> {
